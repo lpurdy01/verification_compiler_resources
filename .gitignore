@@ -1,0 +1,26 @@
+# Local/editor files
+.DS_Store
+*.swp
+*:Zone.Identifier
+
+# Secrets and local credentials
+.env
+.env.*
+*.pem
+*.key
+*api_key*
+*apikey*
+
+# Generated or scratch output
+out/
+tmp/
+__pycache__/
+*.pyc
+
+# Media/source captures that should not enter the companion repo by accident
+media/
+assets/human_audio/
+assets/human_video/
+raw/
+downloads/
+
