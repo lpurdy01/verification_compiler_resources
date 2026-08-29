@@ -15,7 +15,7 @@ path exists to support discussion after the human-facing thesis is available.
 ## Before Publishing
 
 - Choose a repository name.
-- Confirm the CC BY 4.0 license choice for prose, figures, and documentation.
+- Confirm the MIT license choice for prose, figures, and documentation.
 - Update `CITATION.cff` if the release title, version, or date changes.
 - Decide whether the prototype code itself belongs here; current package bias is
   no, because the goal is discussion and experimentation rather than copying one

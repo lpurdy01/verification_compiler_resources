@@ -7,7 +7,7 @@ authors:
     given-names: Levi
 date-released: "2026-08-29"
 version: "1.0"
-license: CC-BY-4.0
+license: MIT
 abstract: "Companion whitepaper and evidence package for the Verification Compiler, a proposal for traceable, bounded, evidence-producing review workflows for AI-assisted software development."
 keywords:
   - software assurance

@@ -109,8 +109,7 @@ Use these workspace sources as the upstream material:
 
 - Repository name: `verification-compiler`, `verification-compiler-resources`,
   or `compiler-for-trust`.
-- License: likely Apache-2.0 or MIT for any future example code, plus CC-BY-4.0
-  for prose/figures if you want reuse with attribution.
+- License: MIT, matching the public GitHub repository license.
 - Whether to include runnable prototype code or only its report and conceptual
   context.
 - Whether to include all source notes or only a short curated bibliography.

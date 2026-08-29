@@ -46,4 +46,4 @@ method, finished product, safety score, or prescribed implementation schema.
 ## License
 
 Unless otherwise noted, this repository is licensed under
-[CC BY 4.0](LICENSE.md).
+[MIT](LICENSE).
