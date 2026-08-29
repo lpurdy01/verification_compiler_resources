@@ -34,8 +34,6 @@ inspect.
   discuss, critique, or adapt the idea without copying a fixed schema.
 - [LINKS.md](LINKS.md): stable entry-point links for video descriptions,
   LinkedIn posts, and agent handoffs.
-- [PUBLISHING_NOTES.md](PUBLISHING_NOTES.md): notes for turning this folder into
-  the public repository.
 
 ## Important Boundary
 
