@@ -361,13 +361,13 @@ A cycle that cannot be resolved by these patterns signals a software architectur
 
 DO-178C Section 6.4.4 requires confirmation that requirements-based testing has exercised the data and control coupling between code components — inter-module dependencies where one component reads data set by another, or where one component influences another's execution path. DCCC is an integration-level objective required for DAL A–C; it can only be observed on integrated code and explicitly focuses on interactions across module boundaries.
 
-The Verification Compiler's Stage 1 per-leaf-node VQP structure is, by construction, blind to cross-module coupling paths. DCCC does not invalidate the VC architecture but identifies a complementary verification activity outside Stage 1 scope. Specialized DCCC tools (VectorCAST/Coupling, LDRA, Rapita RapiCoupling) generate structured coupling analysis reports; these enter the VC artifact graph as integration-level `analyzed-by` evidence nodes. An integration-level VQP then verifies that the report confirms all required coupling paths are covered.
+The Verification Compiler's Stage 1 per-leaf-node VQP structure is, by construction, blind to cross-module coupling paths. DCCC does not invalidate the VC architecture but identifies a complementary verification activity outside Stage 1 scope. Specialized DCCC tools (VectorCAST/Coupling, LDRA, and Rapita's RapiCoupling, in preview) generate structured coupling analysis reports; these enter the VC artifact graph as integration-level `analyzed-by` evidence nodes. An integration-level VQP then verifies that the report confirms all required coupling paths are covered.
 
 **Current scope**: DCCC is an identified gap in Stage 1. Integration-level VQPs consuming DCCC tool reports are a Stage 2 target.
 
 ### 8.7 Object Code Verification
 
-DO-178C Section 6.4.4.e requires verification that the compiled binary faithfully represents the source code. This is a separate objective from source-level verification. Where a qualified compiler is not used, OCV requires reviewing object code against source to confirm no spurious code was introduced and no required behavior was eliminated by compiler optimization.
+DO-178C objective A-7 #9 (Section 6.4.4.c; activity 6.4.4.2.b) requires verification of additional code that cannot be traced to Source Code. This is a separate objective from source-level verification. At software level A, where a compiler, linker, or other means generates code that is not directly traceable to Source Code statements, that additional code needs verification to establish its correctness, whatever code form the structural coverage analysis was performed on.
 
 This objective is out of the Verification Compiler's scope. Qualified compiler pathways (DO-178C Section 12.2) and dedicated OCV tools address this obligation. The VC architecture accepts OCV tool outputs as first-class evidence nodes using the same `analyzed-by` edge pattern as DCCC and static analysis; the relevant VQP verifies that the OCV result confirms no deviation between source and object code for the unit under review.
 

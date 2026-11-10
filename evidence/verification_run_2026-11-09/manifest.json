@@ -1,0 +1,101 @@
+{
+  "run_date": "2026-11-09",
+  "prototype": "video_pipeline_workspace/verification_prototype at cdbab44, changed for this run: agents/verifier.py (records model, version, response id, usage, package and prompt hashes; Gemini API or OpenRouter), run.py (--model, --types, --vqps, --results), evidence/reporter.py (model named from the results, second-model table, human review section), graph/builder.py (citation markers for the new sources). compute_vrm unchanged.",
+  "commands": "python3 verification_prototype/run.py --model models/gemini-4-argon --types AB\npython3 verification_prototype/run.py --vqps verification_prototype/data/vqps.json --model openai/gpt-6.1-sol --types A\npython3 verification_prototype/run.py --vqps verification_prototype/data/may_vqps.json --model models/gemini-4-argon --types A --results verification_prototype/data/control/gemini-4-argon\npython3 verification_prototype/run.py --vqps verification_prototype/data/may_vqps.json --model openai/gpt-6.1-sol --types A --results verification_prototype/data/control/openai-gpt-6.1-sol\npython3 verification_prototype/run.py --report-only --second-model openai/gpt-6.1-sol",
+  "inputs_sha256": {
+    "whitepaper (whitepaper/verification_compiler_whitepaper.md before the Self-Verification Record section and version line were added)": "03d0bf0b1df1dcfabae8456d28a0ca6e3dc2a08b436381883e151e16b3b5f88b",
+    "requirements (= evidence/requirements.md)": "7f33d256b7d78d1b406b54a826e10705221bf3763601a7cd16f0cb840fb2752a",
+    "source_to_claim_matrix (workspace copy)": "c3e2d9a7f5f6de8cbb124a6229bb190c64e3435c792f218e59c07619cc619ef1",
+    "packages_2026-11-09.json": "74ed047c52142d684ad1ab9d33fab6634577d2d3d9ad03b907b4e8232b57ae69",
+    "packages_2026-05.json": "3c0fa9ca1aa13bf5f095044955bd5f270475420fa9039e667d4e353170b980d8"
+  },
+  "source_notes_sha256": {
+    "agent_decomposition_literature.md": "59a41da8df51dd6f52658cbbdfaabc741b1636380f77d9d76bb3d5fa25e91fbe",
+    "amodei_adaptability.md": "68ac04317e160242c7fbd8001ef894b7e47a6221bbfcabad8da020835fdb3c59",
+    "anthropic_model_card_oct2024.md": "504ea6e9dc2d3cb5e4766cfa438449153362cd95f4c02c71c3744ae8e962f8e4",
+    "as9100_public_references.md": "f0b3de432176941da308fec3ce3072fb6dc90dd7adcedb3c854e32476d162249",
+    "beningo_embedded_moats.md": "1f7fcf7afad6075b669284788ba72ad9484bfd645feb9cb8e28d2bf8a3017088",
+    "cobleigh_assume_guarantee.md": "3ac8a903a6c83c7c3fd64819b962559e7aed14df3a32943ac6ff458e1b126cb9",
+    "dccc_tool_vendor_pages.md": "3baf9447d23f00071bc962bb4ce634883239c2e0830617c21c5c92cbc04731fc",
+    "easa_npa_2025_07.md": "25bd1c8d63fec2f0e7ad0e7298e42f9c694ea427c8e7aaca35f555e0768f329a",
+    "eurocae_wg114_ed324.md": "38c2389b8ed5582994afb8f09e20fb945938ba3ebddb38f570d45f7305e8fc9a",
+    "faa_ac_20_115d.md": "164ac0a99dfc041ed668aaa8d9880cfb5c53b528e2cc4d1ae90f2aaafe9360cf",
+    "iec_62443_public_references.md": "b7630da3f79cebbe7fbec0dbd60097debe3a4b83ab0959d8d3f378aac348fa1d",
+    "iso_26262_public_references.md": "58fa194ee5d1df39e8fb0b9f84e46b4e1f7c36aa4a8123f1d83541365d2fcee9",
+    "ldra_object_code_verification.md": "69ee557f7b1ef1d79bbdc8371c707e24f6b98eaa3dac547e07d6b8ba44f93b05",
+    "llm_context_window_limits.md": "fdb799898f43788cb33ff6108d4189b7e687a4d2a654e95e8c80b2193b148ae2",
+    "llm_overcorrection.md": "0b47261540a8042461bde308a6b2b92034859f6c366a898d41f72e7fde43cff3",
+    "llm_task_specific_accuracy.md": "120a72ded2701c9fde50ec92a666c2d374e63de225558fc811936a540905aaf7",
+    "llm_veriguard.md": "f968a1ea5a58791032dd80a31acb7a00d19ecc52a650deead93856ae74b92fd9",
+    "llm_wiki_pattern.md": "08468f85760cd864747cdf0c6bc070e1cb96e8d2ad4a9219d5e243379f4e38cb",
+    "mintzberg_org_structure.md": "872b586f46122b93628a0930e99ae6cf9a3e9f9b128efc28a8ced71411bf5d6a",
+    "mosier_1998_teams_hfes.md": "2d50828af038abf3b449a5c56ae15454a3d2a6f975e5442b545bfdd9984f5b02",
+    "mosier_automation_bias_nasa.md": "4f5957d3e2a1db737913f85f897051a67fab3c9b719f64674140b3e4372203de",
+    "nasa_jacklin_do178c_do278a.md": "d35c402164c2e7aa0ab37dad34bf94967a7c1b3b6acec088f0b11328969c7da2",
+    "nasa_std_8739_8b.md": "409e3cb3e087362184a55b0775e8e2fa6c6b283fdb65bc69d38814a0ca0cfb1a",
+    "npr_7150_2d.md": "fdecf378aef28e1d3fa7d2959bf0a34fce3d790786ba73a24b785bf7dd814d87",
+    "nvidia_management_structure.md": "889467668024e783be6622916bf1f913fd6fca4c0652161c35f9e79fe5821143",
+    "regulatory_ai_aviation_automotive.md": "86a278949407783ba12bd3afd081e2f6346fce7ba1c4fdd927892d2452122cea",
+    "reinpold_requirements_verification.md": "476b9b8881e6916b113eee2ff41b892f44eb903f1ad00de4dc8425520f7747b7",
+    "requirements_engineering_nl_ambiguity.md": "97f9cb9f57eb2266caf321d6cb26acfa3c7ce44d093ce651a71b190114053c6c",
+    "rierson_do178c.md": "4d49c079937f1f20168d31a33958dff2a96d3c8342aa74d3ef1d8595f6b46b79",
+    "skitka_1998_decision_aid.md": "e4006b1e9b9bd7e83c99e95af2a84fc71d35e97805c7fa6b05b7b46880e798d5"
+  },
+  "code_sha256": {
+    "verification_prototype/agents/verifier.py": "43ee43b17104e938c2483ae3ac6e10e538db24026408d035c5774bed67fbf11e",
+    "verification_prototype/evidence/reporter.py": "c47d632631c2ccb0cb2c8f03b7db6002da111f17e101691c99308ebac96f4531",
+    "verification_prototype/gemini_consult.py": "4c994b7f4bcd8ae81027aba7a2ec94b28f0d043076b3350a5a25fed1b05ddd51",
+    "verification_prototype/graph/builder.py": "437520c0826b5cc53220cab3bd9f9e9417f2243a285fe68d57c58c211dcca17b",
+    "verification_prototype/graph/schema.py": "af38fe1b49c3a4536a1b9470124bdcaf9218c7ace14d138e36cbbfe84bd93f9e",
+    "verification_prototype/graph/traverser.py": "ecad381cf69d06b300d1ce47242ca199b8739df9d214f8766e787ddaf2b657bb",
+    "verification_prototype/run.py": "6709ba7b0351a8fb2a3a8089895c763786a4a11ae5199591c77f6780d23f54ae",
+    "verification_prototype/run_plan_review.py": "66b79b4db2526b50fc8d10be2b2856b175304b9d52b6623797be4d81238c6515",
+    "verification_prototype/unmapped_report.py": "d46c1f9ac2e253819f136e7807a066b87c3fcfd2501ff97d14345cc064ccbc93",
+    "verification_prototype/validate.py": "2cdb08d9e19cc03517e37b520a771d1b8272fda769128c1ac891794f2fbad93f"
+  },
+  "prompts_sha256": {
+    "citation_verification.txt": "5b074ad47e5575e5c22c1cc9d7128f6789a0742b6a4d25bc253a8dafc65a577d",
+    "requirement_coverage.txt": "f103a01a7085b2db2870fd26df508d5bf1e5819bb58ed9b03806883eac4d83e4"
+  },
+  "workspace_git_head": "1dd5cd45e78574f11ab2755d1e66480aa4228d7c",
+  "models": {
+    "models/gemini-4-argon (Google models.get, 2026-11-09)": {
+      "name": "models/gemini-4-argon",
+      "version": "3.0",
+      "displayName": "Gemini 4 Argon",
+      "description": "Gemini 4 Argon"
+    },
+    "openai/gpt-6.1-sol (OpenRouter models list, 2026-11-09)": {
+      "id": "openai/gpt-6.1-sol",
+      "name": "OpenAI: GPT-6.1 Sol",
+      "created": 1790702882,
+      "pricing": {
+        "prompt": "0.000002",
+        "completion": "0.00001",
+        "web_search": "0.01",
+        "input_cache_read": "0.0000001",
+        "input_cache_write": "0.0000025",
+        "overrides": [
+          {
+            "min_prompt_tokens": 272000,
+            "prompt": "0.000004",
+            "completion": "0.000015",
+            "input_cache_read": "0.0000002",
+            "input_cache_write": "0.000005"
+          }
+        ]
+      }
+    },
+    "May 2026": "models/gemini-3.1-pro-preview, as named in the May report; no version or response ids were recorded then"
+  },
+  "counts": {
+    "2026-11-09 / models/gemini-4-argon": 65,
+    "2026-11-09 / openai/gpt-6.1-sol": 34,
+    "2026-11-09, superseded: note corrected after review, package re-asked / models/gemini-4-argon": 3,
+    "2026-11-09, superseded: note corrected after review, package re-asked / openai/gpt-6.1-sol": 3,
+    "control: May 2026 packages re-asked / models/gemini-4-argon": 27,
+    "control: May 2026 packages re-asked / openai/gpt-6.1-sol": 27,
+    "May 2026 (as recorded then) / gemini-3.1-pro-preview (not recorded in May)": 58
+  },
+  "cost_usd_openrouter": 0.3289
+}

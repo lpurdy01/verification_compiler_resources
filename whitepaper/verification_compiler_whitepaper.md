@@ -2,7 +2,7 @@
 
 Subtitle: A Graph-Decomposition Architecture for Safety-Critical Software
 
-Version: 1.0 public release, August 2026
+Version: 1.1, November 2026 (corrections to the 1.0 public release of August 2026)
 
 ## Introduction
 
@@ -659,6 +659,23 @@ The core properties of the Stage 1 design are:
 - **TQL-5 qualifiable deterministic core**: the graph traversal, query assembly, and invariant enforcement components are architecturally qualifiable under DO-330 TQL-5 for teams that need it.
 
 Stage 2 priorities: implement the prototype on a representative embedded C codebase; establish empirical task-specific accuracy profiles for LLM review on LLR-to-Code and Code-to-Test trace evaluation; validate the VRM signal against human reviewer agreement rates; validate the canary query mechanism; and extend scope to HLR-to-LLR consistency traces.
+
+## Self-Verification Record
+
+The Stage 1 prototype was run on this paper as the artifact under review, with the Stage 1 requirements and the source-to-claim matrix as its baseline: one bounded review package per claim-source pair and per requirement, each answered by a model. Its score is a simplified VRM for a document (half the citation pass rate, half requirement coverage [a partial counts as half]); it is not the C_v(i) formula of Section 6.6, which measures evidence completeness on a codebase.
+
+| Run | Paper | Model giving the verdicts | Citations passed | Requirements covered | Prototype VRM |
+|---|---|---|---|---|---|
+| May 2026 | version 1.0, before corrections | Gemini 3.1 Pro Preview | 27 of 27 | 30 of 31 (1 partial) | 0.992 |
+| 9 Nov. 2026 | version 1.1 | Gemini 4 Argon | 33 of 34 (1 uncertain) | 30 of 31 (1 partial) | 0.977 |
+
+A model of another family (GPT-6.1 Sol), given the same 34 citation packages, passed 24 and was uncertain on 10; with the first model's requirement coverage, its verdicts would give 0.845.
+
+The May run passed every citation at or near full confidence, including this paper's earlier claim that display prompts reduce automation-related errors; the same research team found otherwise (being prompted to verify had no impact on commission errors [Skitka, 1998], and bias persisted despite display enhancements [Mosier et al., 1998]). Its package held a summary of the source, and the model agreed with the summary; given that package today, the newer model passes it again. That error, and the others corrected in this version, were found by reading the primary sources. So a model's citation verdict is what this paper says any model verdict is: a development signal about the evidence in front of it; the person who checks the evidence holds the authority.
+
+This section and the version line were added after the run and not checked by it. The evidence folder of the companion repository has the report and its limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md and verification_run_2026-11-09.
+
+Companion repository: github.com/lpurdy01/verification_compiler_resources
 
 ## References
 

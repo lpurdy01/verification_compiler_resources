@@ -347,7 +347,7 @@ p { orphans: 3; widows: 3; }
   <div class="subtitle">The Verification Compiler: CI-Integrated Verification with Interchangeable LLM and Human Reviewer Endpoints</div>
   <div class="meta">
     Levi Purdy &mdash; Student, University of Wisconsin&ndash;Madison &mdash; lpurdy01@gmail.com<br>
-    Public Release &mdash; August 2026 &mdash; v1.0
+    Public Release &mdash; August 2026 &mdash; v1.1, corrected November 2026
   </div>
 </div>
 
@@ -452,6 +452,7 @@ The deterministic graph traversal and query assembly components are architectura
 <li><a href="#11-limitations-and-open-questions">11. Limitations and Open Questions</a></li>
 <li><a href="#12-related-work">12. Related Work</a></li>
 <li><a href="#13-conclusion-and-stage-2-direction">13. Conclusion and Stage 2 Direction</a></li>
+<li><a href="#14-self-verification-record">14. Self-Verification Record</a></li>
 <li><a href="#references">References</a><ul>
 <li><a href="#standards">Standards</a></li>
 </ul>
@@ -1069,6 +1070,42 @@ Format <code>std:&lt;standard-id&gt;:&lt;part&gt;:&lt;section&gt;:&lt;para&gt;:&
 <li><strong>TQL-5 qualifiable deterministic core</strong>: the graph traversal, query assembly, and invariant enforcement components are architecturally qualifiable under DO-330 TQL-5 for teams that need it.</li>
 </ul>
 <p>Stage 2 priorities: implement the prototype on a representative embedded C codebase; establish empirical task-specific accuracy profiles for LLM review on LLR-to-Code and Code-to-Test trace evaluation; validate the VRM signal against human reviewer agreement rates; validate the canary query mechanism; and extend scope to HLR-to-LLR consistency traces.</p>
+<h2 id="14-self-verification-record"><a class="toclink" href="#14-self-verification-record">14. Self-Verification Record</a></h2>
+<p>The Stage 1 prototype was run on this paper as the artifact under review, with the Stage 1 requirements and the source-to-claim matrix as its baseline: one bounded review package per claim-source pair and per requirement, each answered by a model. Its score is a simplified VRM for a document (half the citation pass rate, half requirement coverage [a partial counts as half]); it is not the C_v(i) formula of Section 6.6, which measures evidence completeness on a codebase.</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Paper</th>
+<th>Model giving the verdicts</th>
+<th>Citations passed</th>
+<th>Requirements covered</th>
+<th>Prototype VRM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>May 2026</td>
+<td>version 1.0, before corrections</td>
+<td>Gemini 3.1 Pro Preview</td>
+<td>27 of 27</td>
+<td>30 of 31 (1 partial)</td>
+<td>0.992</td>
+</tr>
+<tr>
+<td>9 Nov. 2026</td>
+<td>version 1.1</td>
+<td>Gemini 4 Argon</td>
+<td>33 of 34 (1 uncertain)</td>
+<td>30 of 31 (1 partial)</td>
+<td>0.977</td>
+</tr>
+</tbody>
+</table>
+<p>A model of another family (GPT-6.1 Sol), given the same 34 citation packages, passed 24 and was uncertain on 10; with the first model's requirement coverage, its verdicts would give 0.845.</p>
+<p>The May run passed every citation at or near full confidence, including this paper's earlier claim that display prompts reduce automation-related errors; the same research team found otherwise (being prompted to verify had no impact on commission errors [Skitka, 1998], and bias persisted despite display enhancements [Mosier et al., 1998]). Its package held a summary of the source, and the model agreed with the summary; given that package today, the newer model passes it again. That error, and the others corrected in this version, were found by reading the primary sources. So a model's citation verdict is what this paper says any model verdict is: a development signal about the evidence in front of it; the person who checks the evidence holds the authority.</p>
+<p>This section and the version line were added after the run and not checked by it. The evidence folder of the companion repository has the report and its limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md and verification_run_2026-11-09.</p>
+<p>Companion repository: github.com/lpurdy01/verification_compiler_resources</p>
 <h2 id="references"><a class="toclink" href="#references">References</a></h2>
 <ol>
 <li>
