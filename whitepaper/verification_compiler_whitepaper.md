@@ -4,7 +4,7 @@ Subtitle: A Graph-Decomposition Architecture for Safety-Critical Software
 
 Version: 1.1, November 2026 (corrections to the 1.0 public release of August 2026)
 
-Prototype status: VRM = 0.977 (a self-check of the corrected text, run by Gemini 4 Argon on 9 Nov. 2026); 33 of 34 citations passed and 30 of 31 requirements were covered, the last one partly, while the May 2026 run on version 1.0 scored 0.992. Section 14 compares the two runs.
+Prototype status: VRM = 0.977 (a self-check of the corrected text, run by Gemini 4 Argon on 9 Nov. 2026); 33 of 34 citations passed and 30 of 31 requirements were covered, the other one partly, while the May 2026 run on version 1.0 scored 0.992. Section 14 compares the two runs.
 
 ## Introduction
 
