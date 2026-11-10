@@ -4,6 +4,8 @@ Subtitle: A Graph-Decomposition Architecture for Safety-Critical Software
 
 Version: 1.1, November 2026 (corrections to the 1.0 public release of August 2026)
 
+Prototype status: VRM = 0.977 (self-check of this version on 9 Nov. 2026 by gemini-4-argon: citations 33 of 34, requirements 30 covered and 1 partial of 31; the May 2026 run on version 1.0 scored 0.992). Section 14 compares the two runs.
+
 ## Introduction
 
 Software teams have continuous integration for builds and tests. Nobody has continuous integration for verification — the question of whether a codebase satisfies its requirements is answered once, at the end, expensively. The **Verification Compiler** addresses this gap: a hierarchical artifact graph that decomposes verification obligations into bounded, independently-auditable queries, each producing a structured result that feeds a **Verification Readiness Metric (VRM)** on every commit. The VRM answers, continuously: *how ready is this codebase to be verified against its requirements?*
@@ -673,7 +675,7 @@ A model of another family (GPT-6.1 Sol), given the same 34 citation packages, pa
 
 The May run passed every citation at or near full confidence, including this paper's earlier claim that display prompts reduce automation-related errors; the same research team found otherwise (being prompted to verify had no impact on commission errors [Skitka, 1998], and bias persisted despite display enhancements [Mosier et al., 1998]). Its package held a summary of the source, and the model agreed with the summary; given that package today, the newer model passes it again. That error, and the others corrected in this version, were found by reading the primary sources. So a model's citation verdict is what this paper says any model verdict is: a development signal about the evidence in front of it; the person who checks the evidence holds the authority.
 
-This section and the version line were added after the run and not checked by it. The evidence folder of the companion repository has the report and its limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md and verification_run_2026-11-09.
+This section, the version line and the prototype status shown at the start of the paper were added after the run and not checked by it. The evidence folder of the companion repository has the report and its limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md and verification_run_2026-11-09.
 
 Companion repository: github.com/lpurdy01/verification_compiler_resources
 

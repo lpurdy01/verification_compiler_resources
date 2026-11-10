@@ -365,21 +365,21 @@ The deterministic graph traversal and query assembly components are architectura
 
 
 <div class="vrm-status">
-  <div class="vrm-status-header">Verification Prototype Status &mdash; 2026-05-30</div>
-  <div class="vrm-score-line">VRM = 0.992 / 1.0
-    <span>Citation accuracy: 1.00 (27/27) &nbsp;&bull;&nbsp; Requirement coverage: 0.98 (30 covered, 1 partial, 0 missing)</span>
+  <div class="vrm-status-header">Verification Prototype Status &mdash; 2026-11-09</div>
+  <div class="vrm-score-line">VRM = 0.977 / 1.0
+    <span>Citation accuracy: 0.97 (33/34) &nbsp;&bull;&nbsp; Requirement coverage: 0.98 (30 covered, 1 partial, 0 missing)</span>
   </div>
   <table>
     <thead><tr><th>Component</th><th>Score</th><th>Detail</th></tr></thead>
     <tbody>
-      <tr><td>Citation accuracy</td><td><strong>1.00</strong></td><td>27/27 claim&ndash;source pairs pass</td></tr>
+      <tr><td>Citation accuracy</td><td><strong>0.97</strong></td><td>33/34 claim&ndash;source pairs pass</td></tr>
       <tr><td>Requirement coverage</td><td><strong>0.98</strong></td><td>30 covered, 1 partial, 0 missing / 31 total</td></tr>
-      <tr><td>Eval model</td><td>&mdash;</td><td>Gemini 3.1 Pro Preview</td></tr>
+      <tr><td>Eval model</td><td>&mdash;</td><td>gemini-4-argon</td></tr>
     </tbody>
   </table>
   <div class="vrm-issues">
     <div class="vrm-issues-label">Status:</div>
-    <ul><li>Latest verification prototype results loaded from <code>verification_prototype/data/verification_report.md</code>. Orphan findings: 0.</li></ul>
+    <ul><li>Prototype rerun on version 1.1 of this paper, same scoring formula. The May 2026 run on version 1.0 scored 0.992 (27/27 citations); section 14 compares the two runs and lists what the May run passed that was wrong. Full report: <code>evidence/verification_report.md</code>. Orphan findings: 0.</li></ul>
   </div>
 </div>
 
@@ -1104,7 +1104,7 @@ Format <code>std:&lt;standard-id&gt;:&lt;part&gt;:&lt;section&gt;:&lt;para&gt;:&
 </table>
 <p>A model of another family (GPT-6.1 Sol), given the same 34 citation packages, passed 24 and was uncertain on 10; with the first model's requirement coverage, its verdicts would give 0.845.</p>
 <p>The May run passed every citation at or near full confidence, including this paper's earlier claim that display prompts reduce automation-related errors; the same research team found otherwise (being prompted to verify had no impact on commission errors [Skitka, 1998], and bias persisted despite display enhancements [Mosier et al., 1998]). Its package held a summary of the source, and the model agreed with the summary; given that package today, the newer model passes it again. That error, and the others corrected in this version, were found by reading the primary sources. So a model's citation verdict is what this paper says any model verdict is: a development signal about the evidence in front of it; the person who checks the evidence holds the authority.</p>
-<p>This section and the version line were added after the run and not checked by it. The evidence folder of the companion repository has the report and its limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md and verification_run_2026-11-09.</p>
+<p>This section, the version line and the prototype status shown at the start of the paper were added after the run and not checked by it. The evidence folder of the companion repository has the report and its limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md and verification_run_2026-11-09.</p>
 <p>Companion repository: github.com/lpurdy01/verification_compiler_resources</p>
 <h2 id="references"><a class="toclink" href="#references">References</a></h2>
 <ol>
