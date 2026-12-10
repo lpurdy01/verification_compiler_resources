@@ -2,9 +2,9 @@
 
 Subtitle: A Graph-Decomposition Architecture for Safety-Critical Software
 
-Version: 1.1, November 2026 (corrections to the 1.0 public release of August 2026)
+Version: 1.2, December 2026 (revisions to the 1.0 public release of August 2026; 1.1, November 2026, corrected its references)
 
-Prototype status: VRM = 0.977 (a self-check of the corrected text, run by Gemini 4 Argon on 9 Nov. 2026); 33 of 34 citations passed and 30 of 31 requirements were covered, the other one partly, while the May 2026 run on version 1.0 scored 0.992. Section 14 compares the two runs.
+Prototype status: VRM = 0.979 (a self-check of version 1.2, run by Gemini 4 Argon on 9 Dec. 2026); 38 of 39 citations passed and 30 of 31 requirements were covered, the other one partly. Version 1.1 scored 0.977 in November and version 1.0 0.992 in May; Section 14 compares the runs.
 
 ## Introduction
 
@@ -672,12 +672,15 @@ The Stage 1 prototype was run on this paper as the artifact under review, with t
 |---|---|---|---|---|---|
 | May 2026 | version 1.0, before corrections | Gemini 3.1 Pro Preview | 27 of 27 | 30 of 31 (1 partial) | 0.992 |
 | 9 Nov. 2026 | version 1.1 | Gemini 4 Argon | 33 of 34 (1 uncertain) | 30 of 31 (1 partial) | 0.977 |
+| 9 Dec. 2026 | version 1.2 | Gemini 4 Argon | 38 of 39 (1 uncertain) | 30 of 31 (1 partial) | 0.979 |
 
-A model of another family (GPT-6.1 Sol), given the same 34 citation packages, passed 24 and was uncertain on 10; with the first model's requirement coverage, its verdicts would give 0.845.
+A model of another family (GPT-6.1 Sol), given the same citation packages, passed 24 of 34 in November and 30 of 39 in December; with the first model's requirement coverage, its verdicts would give 0.845 and 0.877.
 
-The May run passed every citation at or near full confidence, including this paper's earlier claim that display prompts reduce automation-related errors; the same research team found otherwise (being prompted to verify had no impact on commission errors [Skitka, 1998], and bias persisted despite display enhancements [Mosier et al., 1998]). Its package held a summary of the source, and the model agreed with the summary; given that package today, the newer model passes it again. That error, and the others corrected in this version, were found by reading the primary sources. So a model's citation verdict is what this paper says any model verdict is: a development signal about the evidence in front of it; the person who checks the evidence holds the authority.
+The May run passed every citation at or near full confidence, including this paper's earlier claim that display prompts reduce automation-related errors; the same research team found otherwise (being prompted to verify had no impact on commission errors [Skitka, 1998], and bias persisted despite display enhancements [Mosier et al., 1998]). Its package held a summary of the source, and the model agreed with the summary; given that package again in November, the newer model passed it again. That error, and the others corrected in version 1.1, were found by reading the primary sources. So a model's citation verdict is what this paper says any model verdict is: a development signal about the evidence in front of it; the person who checks the evidence holds the authority.
 
-This section, the version line and the prototype status shown at the start of the paper were added after the run and not checked by it. The evidence folder of the companion repository has the report and its limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md and verification_run_2026-11-09.
+Version 1.2 added five sources, and the December run asked one package for each; all five passed. None of those packages held the sentence of the paper that cites its source, because the prototype cuts each section to its first 1,500 characters; those sentences were checked against the sources by reading them.
+
+This section, the version line and the prototype status shown at the start of the paper were added after the runs and not checked by them. The evidence folder of the companion repository has the reports and their limits, the packages, and every verdict with its model version and package hash; the files are verification_report.md, verification_run_2026-11-09 and verification_run_2026-12-09.
 
 Companion repository: github.com/lpurdy01/verification_compiler_resources
 

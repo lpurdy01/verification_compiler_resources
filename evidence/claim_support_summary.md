@@ -22,6 +22,8 @@ research.
 | LLM review has known failure modes | Requirement-conformance overcorrection, context/reasoning-focus issues | Supports human escalation and structured uncertainty |
 | Human review can be biased by automation | Mosier et al. 1996–1997 (accountability); Skitka 1998 and Mosier et al. 1998 (display prompts to verify had no effect) | Supports canary queries; evidence-first review goes further than anything that research tested, so it is a design choice for Stage 2 to test |
 | Regulators are actively engaging with AI | FAA and EASA roadmaps; EASA NPA 2025-07 (a proposal: AI-based verification tools at TQL-5); ED-324/ARP6983 (a draft) | Shows the question is live, while preserving the distinction between AI in a product and AI as a development aid |
+| Whether DO-330 applies to a model depends on its use | Liu et al. 2025 (DO-178C 12.2 test; TQL-5 for ML tools run deterministically); EASA NPA 2025-07 | The paper qualifies its deterministic core and keeps a person verifying every model output, so it does not claim to qualify a model |
+| Models can write proofs a checker accepts; people then review specifications | Lucas et al. 2026, Kohli and Chaudhuri 2026, Lavaee and Philipose 2026; DO-333's formalization objective (Cofer and Miller 2014) | A second use of models the paper does not take; the reviewed item moves from code to specification, which DO-333 already names as an objective |
 
 ## Important Caveats
 
