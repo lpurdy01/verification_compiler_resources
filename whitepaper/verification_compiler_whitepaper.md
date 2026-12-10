@@ -68,13 +68,13 @@ Adaptability has an important asymmetry: a model unit's adaptability within a se
 
 ![Figure 1. Units of Intelligence](figures/figure1_units_of_intelligence.png)
 
-### LLMs as a New Category — Not DO-330 Tools
+### LLMs as a New Category of Unit of Intelligence
 
-A critical framing point: language models are not software tools in the sense that DO-330 governs. DO-330 tool qualification applies to tools that eliminate, reduce, or automate a DO-178C process without their output being verified — static analyzers, coverage tools, code generators. These tools were designed with deterministic behavior, fixed functional specifications, traceable design decisions, and testable qualification criteria built in from the ground up.
+A critical framing point: whether a language model falls under DO-330 tool qualification depends on how its output is used, not on what the model is. DO-330 tool qualification applies to tools that eliminate, reduce, or automate a DO-178C process without their output being verified; where a person verifies every output, the tool needs no qualification. The tools DO-330 was written around — static analyzers, coverage tools, code generators — were designed with deterministic behavior, fixed functional specifications, traceable design decisions, and testable qualification criteria built in from the ground up.
 
-Language models were not designed to meet these constraints, and treating them as if they were creates a false regulatory framing. An LLM does not have a specification — it has a capability profile, probabilistic accuracy characteristics, and task-specific performance. Attempting to qualify an LLM under DO-330 as if it were a deterministic software tool would immediately run into the absence of a Tool Operational Requirements document, the absence of a fixed algorithm, and the non-determinism of outputs.
+Language models were not designed to meet these constraints, and treating them as if they were creates a false regulatory framing. An LLM does not have a specification — it has a capability profile, probabilistic accuracy characteristics, and task-specific performance. Qualifying an LLM under DO-330 as if it were a deterministic software tool would be hard: it has no fixed algorithm to describe, its Tool Operational Requirements would have to be written around a capability profile rather than a specification, and its outputs can vary between runs unless the model is run deterministically. Published work argues that a machine-learning tool can be qualified at TQL-5 as a black box if it is run deterministically [Liu et al., 2025]; this paper does not rely on that.
 
-The correct framing is that language models are a new category of unit of intelligence — with measurable capability profiles, bounded task accuracy, and in-context adaptability — but not as a replacement for human intelligence and not as a DO-330-qualified tool. They are something between a human engineer and a specialized software tool, with distinct strengths (scale, consistency, breadth, rapid iteration) and distinct limitations (no persistence, non-deterministic, accuracy varies by task, cannot self-certify).
+The correct framing is that language models are a new category of unit of intelligence — with measurable capability profiles, bounded task accuracy, and in-context adaptability — but not as a replacement for human intelligence and not as a tool this paper qualifies under DO-330. They are something between a human engineer and a specialized software tool, with distinct strengths (scale, consistency, breadth, rapid iteration) and distinct limitations (no persistence, non-deterministic, accuracy varies by task, cannot self-certify).
 
 ### The Compound Architecture and Endpoint Replaceability
 
@@ -312,7 +312,7 @@ Two pathways exist: a qualified person, or a qualified tool achieving equivalenc
 
 The human reviewer has no foreknowledge of any LLM pre-screen result when reviewing a query package. Their verdict is formed independently from the evidence alone (Requirement 6.1).
 
-**Longer-term tool-equivalence pathway.** The compound architecture's endpoint replaceability is specifically designed to support a future DO-330-qualified tool pathway for independence. At DAL C/D (no independence requirement), LLMs can operate freely as development tools. At DAL A/B, a DO-330-qualified version of the compiler could satisfy the tool-equivalence clause for applicable objectives. Stage 1 does not pursue this pathway — human final pass is the current design — but the architecture does not foreclose it.
+**Longer-term tool-equivalence pathway.** The compound architecture's endpoint replaceability is specifically designed to support a future DO-330-qualified tool pathway for independence. At DAL C/D (no verification-independence requirement), LLMs can operate freely as development tools. At DAL A/B, a DO-330-qualified version of the compiler could satisfy the tool-equivalence clause for applicable objectives. Stage 1 does not pursue this pathway — human final pass is the current design — but the architecture does not foreclose it.
 
 **Model diversity for development quality.** During nightly CI, rotating LLM vendors introduces different training-induced blind spots. Findings that multiple families independently flag are more likely genuine. This allocates human review attention more efficiently. It is a development-quality benefit, not an independence mechanism.
 
@@ -478,7 +478,7 @@ For teams targeting DO-178C, ISO 26262, or IEC 62443 certification, the Verifica
 
 - **Human final pass**: qualified, independent human engineers review the same deterministically-generated query packages that the LLM pre-screened during development. Their verdicts constitute the certification evidence record. LLM verdicts are discarded for certification purposes.
 - **DO-330 TQL-5 pathway**: the deterministic query generator and evidence packager can be qualified under DO-330 TQL-5, establishing the tool as part of the formal certification evidence package. This qualification applies only to the deterministic components — graph traversal, query assembly, invariant enforcement — not to the LLM integration.
-- **DAL-scaled independence**: the compiler's dual-mode architecture directly supports the DO-178C independence requirements that scale by Design Assurance Level. At DAL C/D (no independence requirement), LLM review can operate freely. At DAL A/B, the human final pass satisfies the independence requirement for applicable objectives.
+- **DAL-scaled independence**: the compiler's dual-mode architecture directly supports the DO-178C independence requirements that scale by Design Assurance Level. At DAL C/D (no verification-independence requirement), LLM review can operate freely. At DAL A/B, the human final pass satisfies the independence requirement for applicable objectives.
 
 The CD gate at this tier is a human decision: the certification pass either succeeds or it does not. VRM is a development management signal, not a certification gate — the binary is the human sign-off.
 
@@ -641,6 +641,8 @@ The Verification Compiler is presented here as an architectural proposal and a r
 
 **Formal methods precedent.** Assume-guarantee reasoning [Cobleigh, Giannakopoulou & Pasăreanu, 2003] decomposes verification of large systems into component-level sub-problems where each component is verified against assumptions about its environment. The Verification Compiler applies an analogous principle: each leaf-node VQP is self-contained with its full requirement chain as the assumption context. The DAG structure ensures local verdicts compose into a global coverage proof. This precedent also informs the VQP decomposition strategy for large-scale systems (see Known Architectural Challenges).
 
+**Machine-checked proofs written by models.** Three results published in October and November 2026 use models differently from this paper: the model writes a proof and a proof checker decides, so soundness does not rest on the model; what must be trusted is the specification, the semantics the proof is stated over, and the checker. Anthropic and Theorem report Rocq proofs, written by Claude, that 239 fuzz-test entry points across 123 OSS-Fuzz libraries, compiled to RISC-V and with the bugs found on the way patched, do not crash on any input up to 64 MB, assuming a single-threaded static binary in a modeled Linux process; each specification was derived mechanically from the library's existing fuzz test [Lucas et al., 2026]. Google DeepMind reports Lean-checked proofs that the compiled code underlying the Signal protocol meets key security properties, against specifications that human experts reviewed one by one [Kohli & Chaudhuri, 2026]. Microsoft Research's PDD Kit has a coding agent write Rust code and its Verus proof against specifications derived from a plain-language intent artifact; the team reviews the intent, not the generated code [Lavaee & Philipose, 2026]. None of the three concerns embedded control software, and none claims certification credit. In two of them people review the specification rather than the code, which is close to this paper's bounded review package with a different subject; in the third, the specifications come from tests that already existed. DO-333, the formal methods supplement to DO-178C, already has an objective for that review, "Requirements formalization is correct" (FM.A-3.10, FM.A-4.16 and FM.A-5.12, for high-level requirements, low-level requirements and source code). NASA's DO-333 case studies meet it for the two requirement levels by review "to ensure that the formal statement of a requirement is a conservative representation of the informal requirement" [Cofer & Miller, 2014].
+
 **Industrial requirements management.** IBM Engineering Requirements DOORS, Jama Connect, Siemens Polarion ALM, and similar ALM platforms address requirements traceability maintenance at the project lifecycle level. Polarion has added LLM-assisted features for requirements quality checking (Polarion Copilot), targeting authoring productivity rather than verification assessment. The Verification Compiler maintains its own artifact graph, distinct from these project lifecycle databases; the two systems address different structural problems. The gap ALM tools do not address — automated, bounded, evidence-backed assessment of whether linked artifacts satisfy their obligations — is the Verification Compiler's contribution.
 
 **Regulatory context.** The joint SAE G-34/EUROCAE WG-114 ED-324/ARP6983 standard, in draft with publication targeted for 2026 [EUROCAE WG-114, draft], will establish process requirements for ML components *embedded in* operational certified avionics systems. This is architecturally distinct from the Verification Compiler's LLM use: the VC's LLMs are developmental aids external to the certified system, not components within it. The applicable regulatory framework for the VC's deterministic components is DO-330 tool qualification, not ED-324 ML design assurance.
@@ -689,55 +691,65 @@ Companion repository: github.com/lpurdy01/verification_compiler_resources
 
 4. J. M. Cobleigh, D. Giannakopoulou, and C. S. Pasăreanu, "Learning Assumptions for Compositional Verification," in *Proc. Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2003)*, Lecture Notes in Computer Science, vol. 2619, Springer, pp. 331–346, 2003. NASA NTRS 20030017771. https://ntrs.nasa.gov/citations/20030017771
 
-5. A. M. Davis, *Software Requirements: Objects, Functions, and States*, Prentice Hall, 1993. ISBN 978-0-13-805763-3.
+5. D. Cofer and S. P. Miller, *Formal Methods Case Studies for DO-333*, NASA/CR-2014-218244, Apr. 2014. NASA NTRS 20140004055. https://ntrs.nasa.gov/citations/20140004055
 
-6. European Union Aviation Safety Agency (EASA), *Artificial Intelligence Roadmap 2.0: A Human-Centric Approach to AI in Aviation*, May 2023. https://www.easa.europa.eu/en/document-library/general-publications/easa-artificial-intelligence-roadmap-20
+6. A. M. Davis, *Software Requirements: Objects, Functions, and States*, Prentice Hall, 1993. ISBN 978-0-13-805763-3.
 
-7. European Union Aviation Safety Agency (EASA), *NPA 2025-07 (B): Proposed Detailed Specifications and Associated Acceptable Means of Compliance and Guidance Material for AI Trustworthiness (DS.AI)*, Notice of Proposed Amendment, Nov. 10, 2025. https://www.easa.europa.eu/en/downloads/142701/en
+7. European Union Aviation Safety Agency (EASA), *Artificial Intelligence Roadmap 2.0: A Human-Centric Approach to AI in Aviation*, May 2023. https://www.easa.europa.eu/en/document-library/general-publications/easa-artificial-intelligence-roadmap-20
 
-8. EUROCAE WG-114 / SAE G-34, *ED-324/ARP6983: Development and Assurance considerations for Aeronautical Systems and Equipment implemented with Machine Learning*, draft, EUROCAE/SAE International, target publication Dec. 2026. https://www.eurocae.net/working-group/wg-114
+8. European Union Aviation Safety Agency (EASA), *NPA 2025-07 (B): Proposed Detailed Specifications and Associated Acceptable Means of Compliance and Guidance Material for AI Trustworthiness (DS.AI)*, Notice of Proposed Amendment, Nov. 10, 2025. https://www.easa.europa.eu/en/downloads/142701/en
 
-9. U.S. Federal Aviation Administration (FAA), *Advisory Circular 20-115D: Airborne Software Development Assurance Using EUROCAE ED-12( ) and RTCA DO-178( )*, Jul. 21, 2017. https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-115D.pdf
+9. EUROCAE WG-114 / SAE G-34, *ED-324/ARP6983: Development and Assurance considerations for Aeronautical Systems and Equipment implemented with Machine Learning*, draft, EUROCAE/SAE International, target publication Dec. 2026. https://www.eurocae.net/working-group/wg-114
 
-10. U.S. Federal Aviation Administration (FAA), *Roadmap for Artificial Intelligence Safety Assurance, Version I*, Jul. 2024. https://www.faa.gov/media/82891
+10. U.S. Federal Aviation Administration (FAA), *Advisory Circular 20-115D: Airborne Software Development Assurance Using EUROCAE ED-12( ) and RTCA DO-178( )*, Jul. 21, 2017. https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-115D.pdf
 
-11. H. Jin and H. Chen, "Are LLMs Reliable Code Reviewers? Systematic Overcorrection in Requirement Conformance Judgement," *arXiv*:2603.00539, 2026. https://arxiv.org/abs/2603.00539
+11. U.S. Federal Aviation Administration (FAA), *Roadmap for Artificial Intelligence Safety Assurance, Version I*, Jul. 2024. https://www.faa.gov/media/82891
 
-12. S. A. Jacklin, "Certification of Safety-Critical Software Under DO-178C and DO-278A," NASA Ames Research Center, NASA NTRS 20120016835, 2012. https://ntrs.nasa.gov/citations/20120016835
+12. H. Jin and H. Chen, "Are LLMs Reliable Code Reviewers? Systematic Overcorrection in Requirement Conformance Judgement," *arXiv*:2603.00539, 2026. https://arxiv.org/abs/2603.00539
 
-13. T. Khot, H. Trivedi, M. Finlayson, Y. Fu, K. Richardson, P. Clark, and A. Sabharwal, "Decomposed Prompting: A Modular Approach for Solving Complex Tasks," in *Proc. ICLR 2023*, arXiv:2210.02406, 2022. https://arxiv.org/abs/2210.02406
+13. S. A. Jacklin, "Certification of Safety-Critical Software Under DO-178C and DO-278A," NASA Ames Research Center, NASA NTRS 20120016835, 2012. https://ntrs.nasa.gov/citations/20120016835
 
-14. A. Masoudifard, M. Mowlavi Sorond, M. Madadi, M. Sabokrou, and E. Habibi, "Leveraging Graph-RAG and Prompt Engineering to Enhance LLM-Based Automated Requirement Traceability and Compliance Checks," *arXiv*:2412.08593, 2024. https://arxiv.org/abs/2412.08593
+14. T. Khot, H. Trivedi, M. Finlayson, Y. Fu, K. Richardson, P. Clark, and A. Sabharwal, "Decomposed Prompting: A Modular Approach for Solving Complex Tasks," in *Proc. ICLR 2023*, arXiv:2210.02406, 2022. https://arxiv.org/abs/2210.02406
 
-15. L. Miculicich, M. Parmar, H. Palangi, K. D. Dvijotham, M. Montanari, T. Pfister, and L. T. Le, "VeriGuard: Enhancing LLM Agent Safety via Verified Code Generation," *arXiv*:2510.05156, Oct. 2025. https://arxiv.org/abs/2510.05156
+15. P. Kohli and S. Chaudhuri, "Introducing AlphaProof Code: a breakthrough in verifying complex software at depth," Google DeepMind, Nov. 10, 2026. https://deepmind.google/blog/introducing-alphaproof-code/
 
-16. K. L. Mosier, L. J. Skitka, M. R. Burdick, S. T. Heers, and M. R. Rosekind, "Decision Making in a High-Tech World: Automation Bias and Countermeasures," *Proc. Society for Judgment and Decision Making*, 1996. NASA NTRS 20020041010. https://ntrs.nasa.gov/citations/20020041010
+16. A. Lavaee and M. Philipose, "Formally verifying agent-written full-stack web apps with PDD Kit," Microsoft Research Blog, Nov. 5, 2026. https://www.microsoft.com/en-us/research/blog/formally-verifying-agent-written-full-stack-web-apps-with-pdd-kit/
 
-17. K. L. Mosier, L. J. Skitka, M. Dunbar, L. McDonnell, and M. Rosekind, "Automation Bias and Countermeasures in Flight Crews," presented at the International Symposium on Aviation Psychology, Columbus, OH, Apr. 1997. NASA NTRS 20020043049. https://ntrs.nasa.gov/citations/20020043049
+17. C. Liu, H. Herencia-Zapana, S. Nagel, K. Ford, and D. Cofer, "Qualification Considerations of Machine Learning Based Tools for Avionics System Development," in *Proc. 2025 AIAA DATC/IEEE 44th Digital Avionics Systems Conference (DASC)*, Montreal, QC, Canada, Sep. 2025, pp. 1–8. https://doi.org/10.1109/DASC66011.2025.11257209
 
-18. K. L. Mosier, M. Dunbar, L. McDonnell, L. J. Skitka, M. Burdick, and B. Rosenblatt, "Automation Bias and Errors: Are Teams Better than Individuals?," *Proc. Human Factors and Ergonomics Society Annual Meeting*, vol. 42, no. 3, pp. 201–205, Oct. 1998. https://doi.org/10.1177/154193129804200304
+18. K. Lucas et al. (Anthropic Frontier Red Team, with Theorem), "LLMs are making formal software verification feasible at a much larger scale," Anthropic, Oct. 22, 2026. https://www.anthropic.com/research/formal-verification
 
-19. NASA, *NASA Procedural Requirements NPR 7150.2D: NASA Software Engineering Requirements*, Office of the Chief Engineer, effective Mar. 8, 2022. https://nodis3.gsfc.nasa.gov/displayDir.cfm?t=NPR&c=7150&s=2D
+19. A. Masoudifard, M. Mowlavi Sorond, M. Madadi, M. Sabokrou, and E. Habibi, "Leveraging Graph-RAG and Prompt Engineering to Enhance LLM-Based Automated Requirement Traceability and Compliance Checks," *arXiv*:2412.08593, 2024. https://arxiv.org/abs/2412.08593
 
-20. NASA, *NASA-STD-8739.8B: Software Assurance and Software Safety Standard*, approved Sep. 8, 2022. https://standards.nasa.gov/standard/NASA/NASA-STD-87398
+20. L. Miculicich, M. Parmar, H. Palangi, K. D. Dvijotham, M. Montanari, T. Pfister, and L. T. Le, "VeriGuard: Enhancing LLM Agent Safety via Verified Code Generation," *arXiv*:2510.05156, Oct. 2025. https://arxiv.org/abs/2510.05156
 
-21. L. M. Reinpold, M. Schieseck, L. P. Wagner, F. Gehlhoff, and A. Fay, "Exploring LLMs for Verifying Technical System Specifications Against Requirements," *arXiv*:2411.11582, Nov. 2024. https://arxiv.org/abs/2411.11582
+21. K. L. Mosier, L. J. Skitka, M. R. Burdick, S. T. Heers, and M. R. Rosekind, "Decision Making in a High-Tech World: Automation Bias and Countermeasures," *Proc. Society for Judgment and Decision Making*, 1996. NASA NTRS 20020041010. https://ntrs.nasa.gov/citations/20020041010
 
-22. L. Rierson, *Developing Safety-Critical Software: A Practical Guide for Aviation Software and DO-178C Compliance*, CRC Press, 2013. ISBN 978-1-4398-1368-3.
+22. K. L. Mosier, L. J. Skitka, M. Dunbar, L. McDonnell, and M. Rosekind, "Automation Bias and Countermeasures in Flight Crews," presented at the International Symposium on Aviation Psychology, Columbus, OH, Apr. 1997. NASA NTRS 20020043049. https://ntrs.nasa.gov/citations/20020043049
 
-23. L. J. Skitka, *Automation: Decision Aid or Decision Maker?*, final report, NASA grant NCC 2-986, NASA/CR-1998-207767, 1998. NASA NTRS 19980048379. https://ntrs.nasa.gov/citations/19980048379
+23. K. L. Mosier, M. Dunbar, L. McDonnell, L. J. Skitka, M. Burdick, and B. Rosenblatt, "Automation Bias and Errors: Are Teams Better than Individuals?," *Proc. Human Factors and Ergonomics Society Annual Meeting*, vol. 42, no. 3, pp. 201–205, Oct. 1998. https://doi.org/10.1177/154193129804200304
 
-24. Y. Wang et al., "MMLU-Pro: A More Robust and Challenging Multi-Task Language Understanding Benchmark," in *Proc. NeurIPS 2024, Datasets and Benchmarks Track (Spotlight)*, arXiv:2406.01574, 2024. https://arxiv.org/abs/2406.01574
+24. NASA, *NASA Procedural Requirements NPR 7150.2D: NASA Software Engineering Requirements*, Office of the Chief Engineer, effective Mar. 8, 2022. https://nodis3.gsfc.nasa.gov/displayDir.cfm?t=NPR&c=7150&s=2D
 
-25. P. Zave and M. Jackson, "Four Dark Corners of Requirements Engineering," *ACM Trans. Softw. Eng. Methodol.*, vol. 6, no. 1, pp. 1–30, Jan. 1997. https://doi.org/10.1145/237432.237434
+25. NASA, *NASA-STD-8739.8B: Software Assurance and Software Safety Standard*, approved Sep. 8, 2022. https://standards.nasa.gov/standard/NASA/NASA-STD-87398
+
+26. L. M. Reinpold, M. Schieseck, L. P. Wagner, F. Gehlhoff, and A. Fay, "Exploring LLMs for Verifying Technical System Specifications Against Requirements," *arXiv*:2411.11582, Nov. 2024. https://arxiv.org/abs/2411.11582
+
+27. L. Rierson, *Developing Safety-Critical Software: A Practical Guide for Aviation Software and DO-178C Compliance*, CRC Press, 2013. ISBN 978-1-4398-1368-3.
+
+28. L. J. Skitka, *Automation: Decision Aid or Decision Maker?*, final report, NASA grant NCC 2-986, NASA/CR-1998-207767, 1998. NASA NTRS 19980048379. https://ntrs.nasa.gov/citations/19980048379
+
+29. Y. Wang et al., "MMLU-Pro: A More Robust and Challenging Multi-Task Language Understanding Benchmark," in *Proc. NeurIPS 2024, Datasets and Benchmarks Track (Spotlight)*, arXiv:2406.01574, 2024. https://arxiv.org/abs/2406.01574
+
+30. P. Zave and M. Jackson, "Four Dark Corners of Requirements Engineering," *ACM Trans. Softw. Eng. Methodol.*, vol. 6, no. 1, pp. 1–30, Jan. 1997. https://doi.org/10.1145/237432.237434
 
 ### Standards
 
-26. IAQG, *AS9100D: Quality Management Systems — Requirements for Aviation, Space, and Defense Organizations*, SAE International, rev. D, 2016. https://www.sae.org/standards/content/as9100d/
+31. IAQG, *AS9100D: Quality Management Systems — Requirements for Aviation, Space, and Defense Organizations*, SAE International, rev. D, 2016. https://www.sae.org/standards/content/as9100d/
 
-27. IEC, *IEC 62443: Security for Industrial Automation and Control Systems* (series), International Electrotechnical Commission, 2018–2022. https://www.iec.ch/blog/understanding-iec-62443
+32. IEC, *IEC 62443: Security for Industrial Automation and Control Systems* (series), International Electrotechnical Commission, 2018–2022. https://www.iec.ch/blog/understanding-iec-62443
 
-28. ISO, *ISO 26262:2018: Road Vehicles — Functional Safety*, Parts 1–12, 2nd ed., International Organization for Standardization, 2018. Part 1, Vocabulary: https://www.iso.org/standard/68383.html
+33. ISO, *ISO 26262:2018: Road Vehicles — Functional Safety*, Parts 1–12, 2nd ed., International Organization for Standardization, 2018. Part 1, Vocabulary: https://www.iso.org/standard/68383.html
 
 ## List of Acronyms
 
