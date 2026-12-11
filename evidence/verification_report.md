@@ -126,6 +126,9 @@ changes were made after this run, which did not see them:
   said more than the absence of a verification-independence requirement allows: the developer of an item may verify
   it, but the output of a model is still verified by a person (a tool whose output is not verified needs
   qualification at any level, as section 4.1 says). Both sentences now say so.
+  On the second reader's notes, section 8 also says the architecture "is designed to support" the independence
+  requirements (was "directly supports", a Stage 1 proposal), and that at DAL A/B the final pass meets independence
+  when done "by engineers independent of the developer".
 - **Section 12.** DeepMind's page also says the agents "highlighted areas that needed a second look by a human –
   just one percent of the codebase", so people did not review the specifications alone. The sentence adds it, and
   "in two of them people review mainly the specification". The DeepMind source note's "people review the
