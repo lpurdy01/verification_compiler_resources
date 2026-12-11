@@ -112,6 +112,29 @@ November on the identical package: the same model and package do not always give
 | DO-333 "Requirements formalization is correct", FM.A-3.10, 4.16, 5.12; met by review at the two requirement levels [Cofer & Miller, 2014] | NASA/CR-2014-218244, PDF | Holds, quoted as written; at source code level (FM.A-5.12) the case study met it by tool qualification, which the sentence does not claim otherwise |
 | "No verification-independence requirement" at DAL C/D | Rierson, section 9.3 | Holds: Rierson counts verification objectives needing independence (none at C and D); some quality assurance objectives at C and D still need it, which is why the word was narrowed |
 
+## After the Run: Corrections from the Quality Pass (11 Dec 2026)
+
+A reviewer who did not write version 1.2 read the five new sources again and the changed pages of the PDF. These
+changes were made after this run, which did not see them:
+
+- **Section 4.1.** Liu et al. make determinism one of several conditions (with the scope of use, the environment,
+  input constraints, a confidence threshold and timing), so the sentence now reads "if, among other conditions, it is
+  run deterministically". "It has no fixed algorithm to describe" became "its behavior comes from learned weights
+  rather than an algorithm that can be described": a model's forward pass is a fixed algorithm; what cannot be
+  described is what its weights learned. Four paragraphs were reworded without em dashes, no claim changed.
+- **Sections 6 and 8.** "LLMs can operate freely as development tools" and "LLM review can operate freely" at DAL C/D
+  said more than the absence of a verification-independence requirement allows: the developer of an item may verify
+  it, but the output of a model is still verified by a person (a tool whose output is not verified needs
+  qualification at any level, as section 4.1 says). Both sentences now say so.
+- **Section 12.** DeepMind's page also says the agents "highlighted areas that needed a second look by a human –
+  just one percent of the codebase", so people did not review the specifications alone. The sentence adds it, and
+  "in two of them people review mainly the specification". The DeepMind source note's "people review the
+  specifications, not the proofs or the code" is wrong for the same reason; the note stays as this run used it, and
+  this line corrects it.
+
+The other sentences in the table above were confirmed against the sources a second time, the NASA report's FM.A-5.12
+(source code, met by tool qualification, p. 165) included.
+
 ## Limits of This Run
 
 - The new source notes were written by a Claude model, the same family that wrote the version 1.2 changes; their

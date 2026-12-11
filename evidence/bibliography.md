@@ -83,7 +83,8 @@ escalation, and the refusal to treat LLM output as certification authority.
   specifications are generated mechanically from the existing fuzz tests.
 - Kohli and Chaudhuri (Google DeepMind, Nov. 2026): Lean-checked proofs that the
   compiled code underlying the Signal protocol meets key security properties,
-  against specifications that human experts reviewed one by one.
+  against specifications that human experts reviewed one by one; the agents
+  flagged about one percent of the codebase for a person's second look.
 - Lavaee and Philipose (Microsoft Research, Nov. 2026): PDD Kit has a coding
   agent write Rust code and its Verus proof; the team reviews the plain-language
   intent the specification comes from, not the generated code.
