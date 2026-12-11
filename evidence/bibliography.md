@@ -20,6 +20,13 @@ the formal reference list; this page explains why each source family matters.
   on data and control coupling tools. Secondary and vendor sources for the
   whitepaper's Known Architectural Challenges, which cite no reference there.
 
+- Cofer and Miller, *Formal Methods Case Studies for DO-333* (NASA/CR-2014-218244,
+  2014): how DO-333's objective "Requirements formalization is correct"
+  (FM.A-3.10, FM.A-4.16, FM.A-5.12) was met in worked case studies: by review
+  that the formal statement is a conservative representation of the English
+  requirement at the two requirement levels, by tool qualification at source code
+  level.
+
 So what: these sources ground the whitepaper's claim that serious software
 verification is an evidence and traceability discipline, not just test execution.
 
@@ -68,6 +75,26 @@ instead of giving an entire codebase or document corpus to one reviewer.
 So what: these sources motivate model suitability profiles, uncertainty, human
 escalation, and the refusal to treat LLM output as certification authority.
 
+## Machine-Checked Proofs Written By Models
+
+- Lucas et al. (Anthropic with Theorem, Oct. 2026): Claude wrote Rocq proofs that
+  239 fuzz-test entry points across 123 OSS-Fuzz libraries, compiled to RISC-V
+  and with the bugs found patched, do not crash on any input up to 64 MB; the
+  specifications are generated mechanically from the existing fuzz tests.
+- Kohli and Chaudhuri (Google DeepMind, Nov. 2026): Lean-checked proofs that the
+  compiled code underlying the Signal protocol meets key security properties,
+  against specifications that human experts reviewed one by one; the agents
+  flagged about one percent of the codebase for a person's second look.
+- Lavaee and Philipose (Microsoft Research, Nov. 2026): PDD Kit has a coding
+  agent write Rust code and its Verus proof; the team reviews the plain-language
+  intent the specification comes from, not the generated code.
+
+So what: a second way to use models in verification, which the whitepaper does
+not take: the model writes a proof and a checker decides, so the model's accuracy
+is not what soundness rests on. What people review moves to the specification.
+None of the three concerns embedded control software or claims certification
+credit.
+
 ## Human Factors And Automation Bias
 
 - Mosier, Skitka and colleagues, NASA automation-bias work (1996, 1997): pilots
@@ -95,6 +122,12 @@ it, and Stage 2 has to.
   that verify AI-generated artefacts outside its scope unless a human
   independently verifies every output.
 
+- Liu et al. (Collins Aerospace, DASC 2025): DO-178C's tool qualification test
+  turns on how a tool's output is used; an ML-based tool whose output is not
+  verified can be qualified at TQL-5 as a black box if the model is run
+  deterministically. No LLM is qualified in the paper; its case study is an
+  object-detection test tool.
+
 So what: regulators are actively working on AI assurance questions. The
 whitepaper is careful not to collapse AI-in-the-product guidance into
 LLM-as-development-aid guidance.
@@ -108,3 +141,13 @@ Mosier et al. 1998 and Skitka 1998. Two claims changed with it: display prompts
 are no longer cited as an effective countermeasure, and the code-benchmark gap is
 45–69 points with a source, not 35–50 without one. `verification_report.md` says
 what the May self-check passed that these corrections show was wrong.
+
+## Changed on 2026-12-09 (version 1.2)
+
+Section "LLMs as a New Category" no longer says language models are not DO-330
+tools: whether DO-330 applies depends on how a model's output is used (Liu et al.
+2025 added). "No independence requirement" at DAL C/D now reads "no
+verification-independence requirement": some quality assurance objectives at C
+and D still need independence. Related Work gained the three proof results and
+DO-333's formalization objective (Cofer and Miller 2014). The prototype was run
+again on version 1.2; see `verification_report.md`.

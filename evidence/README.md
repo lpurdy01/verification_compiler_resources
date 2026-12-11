@@ -18,14 +18,19 @@ Current contents:
 - `bibliography.md`: guided source-family overview.
 - `requirements.md`: Stage 1 Verification Compiler requirements.
 - `source_to_claim_matrix.md`: source-to-claim traceability map.
-- `verification_report.md`: report from running the prototype on the whitepaper
-  (2026-11-09, after the corrections), with what the May 2026 run passed that
-  later checks found wrong.
+- `verification_report.md`: report from running the prototype on version 1.2 of
+  the whitepaper (2026-12-09), set beside the 2026-11-09 run on version 1.1.
+- `verification_run_2026-12-09/`: that run's record: every verdict with its model,
+  version, response id and package and prompt hashes (`results.jsonl`), the
+  packages, the hashes of every input (`manifest.json`), the prototype as run
+  (`prototype.patch`), and the five source notes written for version 1.2.
 - `verification_run_2026-11-09/`: the run's record: every verdict with its model,
   version, response id and package and prompt hashes (`results.jsonl`), the
   packages themselves (May's and the rerun's), the hashes of every input
   (`manifest.json`), the changes made to the prototype for the run
-  (`prototype.patch`), and the source notes written for it.
+  (`prototype.patch`), the source notes written for it, and that run's report,
+  with what the May 2026 run passed that later checks found wrong
+  (`verification_report.md`).
 - `prototype_notes.md`: short explanation of what the prototype did and did not
   verify.
 - `prototype_plan.md`: design of the self-verification prototype.

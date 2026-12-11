@@ -63,6 +63,22 @@ given; its confidence measures that agreement, not whether the claim is true. Th
 errors were found by reading the primary sources, which is the separation the
 whitepaper itself draws between a model's verdict and a person's.
 
+## The 9 December 2026 Run (Version 1.2)
+
+Version 1.2 softened the section on LLMs as a new category (whether DO-330 applies
+to a model depends on how its output is used), narrowed "no independence
+requirement" at DAL C/D to verification independence, and added five sources. The
+prototype was run on it with the same models, prompts and formula as in November
+(`verification_run_2026-12-09/`). Its VRM is 0.979: the 34 citation packages of
+November gave the same verdicts, and the five new ones passed. GPT-6.1 Sol answered
+the same citation packages beside it.
+
+The five passes say less than they seem to. The prompt cuts each section of the paper
+to its first 1,500 characters, and none of the five packages reached the sentence that
+cites its source; each pass says the matrix's wording agrees with the source note. The
+sentences themselves were checked by reading the sources. The number is a record of
+the run, not evidence that version 1.2 is right.
+
 ## Why Include It
 
 The prototype is included because it shows the kind of artifact the video argues

@@ -1,0 +1,842 @@
+diff --git a/verification_prototype/agents/gemini.py b/verification_prototype/agents/gemini.py
+deleted file mode 100644
+index 349d768..0000000
+--- a/verification_prototype/agents/gemini.py
++++ /dev/null
+@@ -1,255 +0,0 @@
+-"""
+-Gemini verification agent — submits VQPs to Gemini and returns structured results.
+-
+-Reuses gemini_client.py from whitepaper/gemini_tools/.
+-"""
+-from __future__ import annotations
+-
+-import json
+-import sys
+-import time
+-from pathlib import Path
+-from typing import Any
+-
+-REPO = Path(__file__).resolve().parents[2]
+-sys.path.insert(0, str(REPO / "whitepaper" / "gemini_tools"))
+-
+-from gemini_client import generate_content, generate_thinking  # noqa: E402
+-
+-EVAL_MODEL = "models/gemini-3.1-pro-preview"
+-THINKING_MODEL = "models/gemini-3.1-pro-preview"
+-
+-
+-class QuotaExhaustedError(RuntimeError):
+-    """Raised when the daily per-model quota is exhausted (HTTP 429 RESOURCE_EXHAUSTED).
+-
+-    The run aborts immediately — cached results from this session are preserved.
+-    Re-run without --force after the quota resets (~24h).
+-    """
+-# REST model for image/visual calls (visual_review.py)
+-REST_MODEL = "models/gemini-3.1-pro-preview"
+-PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
+-
+-
+-def _load_prompt(name: str) -> str:
+-    return (PROMPTS_DIR / f"{name}.txt").read_text(encoding="utf-8")
+-
+-
+-def _fill_template(template: str, **kwargs: str) -> str:
+-    """Replace {key} placeholders without interpreting JSON braces as format fields."""
+-    result = template
+-    for key, value in kwargs.items():
+-        result = result.replace("{" + key + "}", value)
+-    return result
+-
+-
+-def _parse_json_response(raw: str) -> dict[str, Any]:
+-    """Extract JSON from Gemini response, handling markdown code blocks."""
+-    text = raw.strip()
+-    # Strip markdown code fences if present
+-    if text.startswith("```"):
+-        lines = text.split("\n")
+-        # Remove first and last fence lines
+-        inner = [l for l in lines if not l.startswith("```")]
+-        text = "\n".join(inner).strip()
+-    try:
+-        return json.loads(text)
+-    except json.JSONDecodeError:
+-        # Try to find JSON object in the response
+-        start = text.find("{")
+-        end = text.rfind("}") + 1
+-        if start >= 0 and end > start:
+-            try:
+-                return json.loads(text[start:end])
+-            except json.JSONDecodeError:
+-                pass
+-        return {
+-            "verdict": "uncertain",
+-            "confidence": 0.0,
+-            "rationale": f"Could not parse Gemini response as JSON. Raw: {raw[:300]}",
+-            "parse_error": True,
+-        }
+-
+-
+-def verify_citation(vqp: dict) -> dict:
+-    """Run a Type A citation verification VQP through Gemini."""
+-    p = vqp["payload"]
+-
+-    # Format whitepaper context
+-    section_parts = []
+-    for sec in p.get("whitepaper_sections", []):
+-        section_parts.append(
+-            f"--- Section: {sec['section_title']} ---\n{sec['text'][:1500]}"
+-        )
+-    wp_context = "\n\n".join(section_parts) if section_parts else "(no section context available)"
+-
+-    prompt_tmpl = _load_prompt("citation_verification")
+-    prompt = _fill_template(
+-        prompt_tmpl,
+-        claim_title=p["claim_title"],
+-        claim_text=p["claim_text"],
+-        support_type=p["support_type"],
+-        evidence_note=p["evidence_note"],
+-        source_title=p["source_title"],
+-        source_key_content=p["source_key_content"][:2000],
+-        whitepaper_context=wp_context[:3000],
+-    )
+-
+-    raw = generate_content(model=EVAL_MODEL, parts=[{"text": prompt}], timeout=120)
+-    result = _parse_json_response(raw)
+-    result["vqp_id"] = vqp["id"]
+-    result["vqp_type"] = "citation_verification"
+-    result["claim_id"] = p["claim_id"]
+-    result["source_id"] = p["source_id"]
+-    return result
+-
+-
+-def verify_coverage(vqp: dict) -> dict:
+-    """Run a Type B requirement coverage VQP through Gemini."""
+-    p = vqp["payload"]
+-
+-    section_parts = []
+-    for sec in p.get("candidate_sections", []):
+-        section_parts.append(
+-            f"--- Section: {sec['section_title']} ---\n{sec['text']}"
+-        )
+-    section_texts = "\n\n".join(section_parts) if section_parts else "(no candidate sections found)"
+-
+-    prompt_tmpl = _load_prompt("requirement_coverage")
+-    prompt = _fill_template(
+-        prompt_tmpl,
+-        requirement_id=p["requirement_id"],
+-        requirement_title=p["requirement_title"],
+-        req_num=p["req_num"],
+-        requirement_text=p["requirement_text"][:2000],
+-        section_texts=section_texts,
+-    )
+-
+-    raw = generate_content(model=EVAL_MODEL, parts=[{"text": prompt}], timeout=120)
+-    result = _parse_json_response(raw)
+-    result["vqp_id"] = vqp["id"]
+-    result["vqp_type"] = "requirement_coverage"
+-    result["requirement_id"] = p["requirement_id"]
+-    result["requirement_title"] = p["requirement_title"]
+-    return result
+-
+-
+-def run_all_vqps(
+-    vqps: list[dict],
+-    results_dir: Path,
+-    delay_seconds: float = 2.0,
+-    skip_existing: bool = True,
+-) -> list[dict]:
+-    """
+-    Run all VQPs through Gemini.
+-
+-    Args:
+-        vqps: list of VQP dicts from traverser output
+-        results_dir: where to save individual result JSON files
+-        delay_seconds: pause between API calls to avoid rate limiting
+-        skip_existing: if True, skip VQPs with an existing result file
+-
+-    Returns:
+-        list of result dicts
+-    """
+-    results_dir.mkdir(parents=True, exist_ok=True)
+-    all_results = []
+-
+-    type_a = [v for v in vqps if v["vqp_type"] == "citation_verification"]
+-    type_b = [v for v in vqps if v["vqp_type"] == "requirement_coverage"]
+-    type_c = [v for v in vqps if v["vqp_type"] == "orphan_detection"]
+-
+-    print(f"VQPs: {len(type_a)} citation, {len(type_b)} coverage, {len(type_c)} orphan")
+-
+-    # Type C: no Gemini call needed
+-    for vqp in type_c:
+-        result = {
+-            "vqp_id": vqp["id"],
+-            "vqp_type": "orphan_detection",
+-            "findings": vqp["payload"]["findings"],
+-        }
+-        _save_result(result, results_dir)
+-        all_results.append(result)
+-
+-    total = len(type_a) + len(type_b)
+-    done = 0
+-
+-    for vqp in type_a:
+-        result_path = results_dir / f"{_safe_filename(vqp['id'])}.json"
+-        if skip_existing and result_path.exists():
+-            print(f"  [skip] {vqp['id'][:60]}")
+-            all_results.append(json.loads(result_path.read_text()))
+-            done += 1
+-            continue
+-
+-        done += 1
+-        print(f"  [{done}/{total}] A: {vqp['id'][:70]}")
+-        try:
+-            result = verify_citation(vqp)
+-        except Exception as e:
+-            err_str = str(e)
+-            if "429" in err_str and ("RESOURCE_EXHAUSTED" in err_str or "quota" in err_str.lower()):
+-                print(f"\n  [QUOTA EXHAUSTED] Daily limit reached after {done-1} VQPs.")
+-                print(f"  Cached results from this session are preserved.")
+-                print(f"  Re-run without --force after the quota resets (~24h).")
+-                raise QuotaExhaustedError(err_str) from e
+-            result = {
+-                "vqp_id": vqp["id"],
+-                "vqp_type": "citation_verification",
+-                "verdict": "uncertain",
+-                "confidence": 0.0,
+-                "rationale": f"API error: {e}",
+-                "claim_id": vqp["payload"]["claim_id"],
+-                "source_id": vqp["payload"]["source_id"],
+-                "api_error": True,
+-            }
+-        _save_result(result, results_dir)
+-        all_results.append(result)
+-        time.sleep(delay_seconds)
+-
+-    for vqp in type_b:
+-        result_path = results_dir / f"{_safe_filename(vqp['id'])}.json"
+-        if skip_existing and result_path.exists():
+-            print(f"  [skip] {vqp['id'][:60]}")
+-            all_results.append(json.loads(result_path.read_text()))
+-            done += 1
+-            continue
+-
+-        done += 1
+-        print(f"  [{done}/{total}] B: {vqp['id'][:70]}")
+-        try:
+-            result = verify_coverage(vqp)
+-        except Exception as e:
+-            err_str = str(e)
+-            if "429" in err_str and ("RESOURCE_EXHAUSTED" in err_str or "quota" in err_str.lower()):
+-                print(f"\n  [QUOTA EXHAUSTED] Daily limit reached after {done-1} VQPs.")
+-                print(f"  Cached results from this session are preserved.")
+-                print(f"  Re-run without --force after the quota resets (~24h).")
+-                raise QuotaExhaustedError(err_str) from e
+-            result = {
+-                "vqp_id": vqp["id"],
+-                "vqp_type": "requirement_coverage",
+-                "verdict": "uncertain",
+-                "confidence": 0.0,
+-                "rationale": f"API error: {e}",
+-                "requirement_id": vqp["payload"]["requirement_id"],
+-                "requirement_title": vqp["payload"]["requirement_title"],
+-                "api_error": True,
+-            }
+-        _save_result(result, results_dir)
+-        all_results.append(result)
+-        time.sleep(delay_seconds)
+-
+-    return all_results
+-
+-
+-def _safe_filename(vqp_id: str) -> str:
+-    import re
+-    return re.sub(r"[^a-zA-Z0-9_-]", "_", vqp_id)[:80]
+-
+-
+-def _save_result(result: dict, results_dir: Path) -> None:
+-    fname = _safe_filename(result["vqp_id"]) + ".json"
+-    (results_dir / fname).write_text(
+-        json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
+-    )
+diff --git a/verification_prototype/agents/verifier.py b/verification_prototype/agents/verifier.py
+new file mode 100644
+index 0000000..9d2f7fe
+--- /dev/null
++++ b/verification_prototype/agents/verifier.py
+@@ -0,0 +1,231 @@
++"""
++Verification agent: submits VQPs to a model and records structured results.
++
++Each result records what produced it: the model asked, the model version the
++provider reports, the provider's response id, token usage, the time, the
++SHA-256 of the exact package (VQP) and of the exact prompt sent, and the raw
++response text. With the packages kept, every verdict can be traced and re-asked.
++
++Providers, by model name:
++  models/<name>   Google Gemini API (generateContent), key GEMINI_API_KEY
++  <org>/<name>    OpenRouter chat completions, key OPENROUTER_API_KEY
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++import re
++import sys
++import time
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any
++
++import requests
++
++REPO = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(REPO))
++from workspace_credentials import require  # noqa: E402
++
++DEFAULT_MODEL = "models/gemini-4-argon"
++PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
++
++
++class QuotaExhaustedError(RuntimeError):
++    """HTTP 429 quota exhaustion: the run stops; results so far are kept."""
++
++
++def sha256(text: str) -> str:
++    return hashlib.sha256(text.encode("utf-8")).hexdigest()
++
++
++def package_hash(vqp: dict) -> str:
++    return sha256(json.dumps(vqp, sort_keys=True, ensure_ascii=False))
++
++
++def _load_prompt(name: str) -> str:
++    return (PROMPTS_DIR / f"{name}.txt").read_text(encoding="utf-8")
++
++
++def _fill_template(template: str, **kwargs: str) -> str:
++    """Replace {key} placeholders without interpreting JSON braces as format fields."""
++    result = template
++    for key, value in kwargs.items():
++        result = result.replace("{" + key + "}", value)
++    return result
++
++
++def _parse_json_response(raw: str) -> dict[str, Any]:
++    """Extract the JSON verdict from a response, handling markdown code fences."""
++    text = raw.strip()
++    if text.startswith("```"):
++        text = "\n".join(l for l in text.split("\n") if not l.startswith("```")).strip()
++    try:
++        return json.loads(text)
++    except json.JSONDecodeError:
++        start, end = text.find("{"), text.rfind("}") + 1
++        if start >= 0 and end > start:
++            try:
++                return json.loads(text[start:end])
++            except json.JSONDecodeError:
++                pass
++        return {
++            "verdict": "uncertain",
++            "confidence": 0.0,
++            "rationale": f"Could not parse the response as JSON. Raw: {raw[:300]}",
++            "parse_error": True,
++        }
++
++
++def _ask(model: str, prompt: str, timeout: int = 300) -> dict:
++    """Send one prompt; return text plus the provider's record of the call."""
++    if model.startswith("models/"):
++        url = f"https://generativelanguage.googleapis.com/v1beta/{model}:generateContent"
++        r = requests.post(
++            url,
++            headers={"Content-Type": "application/json", "X-goog-api-key": require("GEMINI_API_KEY")},
++            data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}),
++            timeout=timeout,
++        )
++        if r.status_code >= 400:
++            raise RuntimeError(f"Gemini API error {r.status_code}: {r.text[:500]}")
++        p = r.json()
++        text = "\n".join(
++            part["text"]
++            for c in p.get("candidates", [])
++            for part in c.get("content", {}).get("parts", [])
++            if "text" in part and not part.get("thought")
++        )
++        return {"text": text, "provider": "google-gemini-api",
++                "model_version": p.get("modelVersion"), "response_id": p.get("responseId"),
++                "usage": p.get("usageMetadata")}
++    r = requests.post(
++        "https://openrouter.ai/api/v1/chat/completions",
++        headers={"Authorization": f"Bearer {require('OPENROUTER_API_KEY')}",
++                 "Content-Type": "application/json"},
++        data=json.dumps({
++            "model": model,
++            "messages": [{"role": "user", "content": prompt}],
++            "usage": {"include": True},
++            "provider": {"data_collection": "deny", "zdr": True},
++        }),
++        timeout=timeout,
++    )
++    if r.status_code >= 400:
++        raise RuntimeError(f"OpenRouter error {r.status_code}: {r.text[:500]}")
++    p = r.json()
++    return {"text": p["choices"][0]["message"]["content"] or "", "provider": "openrouter",
++            "model_version": p.get("model"), "response_id": p.get("id"), "usage": p.get("usage")}
++
++
++def _citation_prompt(p: dict) -> str:
++    sections = "\n\n".join(
++        f"--- Section: {s['section_title']} ---\n{s['text'][:1500]}"
++        for s in p.get("whitepaper_sections", [])
++    ) or "(no section context available)"
++    return _fill_template(
++        _load_prompt("citation_verification"),
++        claim_title=p["claim_title"],
++        claim_text=p["claim_text"],
++        support_type=p["support_type"],
++        evidence_note=p["evidence_note"],
++        source_title=p["source_title"],
++        source_key_content=p["source_key_content"][:2000],
++        whitepaper_context=sections[:3000],
++    )
++
++
++def _coverage_prompt(p: dict) -> str:
++    sections = "\n\n".join(
++        f"--- Section: {s['section_title']} ---\n{s['text']}"
++        for s in p.get("candidate_sections", [])
++    ) or "(no candidate sections found)"
++    return _fill_template(
++        _load_prompt("requirement_coverage"),
++        requirement_id=p["requirement_id"],
++        requirement_title=p["requirement_title"],
++        req_num=p["req_num"],
++        requirement_text=p["requirement_text"][:2000],
++        section_texts=sections,
++    )
++
++
++def _ids(vqp: dict) -> dict:
++    p = vqp["payload"]
++    if vqp["vqp_type"] == "citation_verification":
++        return {"claim_id": p["claim_id"], "source_id": p["source_id"]}
++    return {"requirement_id": p["requirement_id"], "requirement_title": p["requirement_title"]}
++
++
++def verify(vqp: dict, model: str) -> dict:
++    """Run one Type A or Type B VQP and return its recorded result."""
++    citation = vqp["vqp_type"] == "citation_verification"
++    prompt = _citation_prompt(vqp["payload"]) if citation else _coverage_prompt(vqp["payload"])
++    record = {
++        "vqp_id": vqp["id"],
++        "vqp_type": vqp["vqp_type"],
++        **_ids(vqp),
++        "model": model,
++        "package_sha256": package_hash(vqp),
++        "prompt_template_sha256": sha256(_load_prompt("citation_verification" if citation else "requirement_coverage")),
++        "prompt_sha256": sha256(prompt),
++        "asked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
++    }
++    try:
++        reply = _ask(model, prompt)
++    except Exception as e:
++        err = str(e)
++        if "429" in err and ("RESOURCE_EXHAUSTED" in err or "quota" in err.lower()):
++            raise QuotaExhaustedError(err) from e
++        return {**record, "verdict": "uncertain", "confidence": 0.0,
++                "rationale": f"API error: {e}", "api_error": True}
++    return {**_parse_json_response(reply["text"]), **record,
++            "provider": reply["provider"], "model_version": reply["model_version"],
++            "response_id": reply["response_id"], "usage": reply["usage"],
++            "raw_response": reply["text"]}
++
++
++def run_all_vqps(
++    vqps: list[dict],
++    results_dir: Path,
++    model: str = DEFAULT_MODEL,
++    types: tuple[str, ...] = ("citation_verification", "requirement_coverage"),
++    delay_seconds: float = 2.0,
++    skip_existing: bool = True,
++) -> list[dict]:
++    """Run every VQP of the given types through `model`, one result file each.
++
++    Type C (orphan detection) needs no model; its findings are saved as they are.
++    """
++    results_dir.mkdir(parents=True, exist_ok=True)
++    all_results = []
++    for vqp in (v for v in vqps if v["vqp_type"] == "orphan_detection"):
++        result = {"vqp_id": vqp["id"], "vqp_type": "orphan_detection",
++                  "findings": vqp["payload"]["findings"]}
++        _save_result(result, results_dir)
++        all_results.append(result)
++
++    todo = [v for v in vqps if v["vqp_type"] in types]
++    print(f"VQPs for {model}: {len(todo)} ({', '.join(types)})")
++    for n, vqp in enumerate(todo, 1):
++        path = results_dir / f"{_safe_filename(vqp['id'])}.json"
++        if skip_existing and path.exists():
++            print(f"  [skip] {vqp['id'][:60]}")
++            all_results.append(json.loads(path.read_text()))
++            continue
++        print(f"  [{n}/{len(todo)}] {vqp['id'][:72]}", flush=True)
++        result = verify(vqp, model)
++        _save_result(result, results_dir)
++        all_results.append(result)
++        time.sleep(delay_seconds)
++    return all_results
++
++
++def _safe_filename(vqp_id: str) -> str:
++    return re.sub(r"[^a-zA-Z0-9_-]", "_", vqp_id)[:80]
++
++
++def _save_result(result: dict, results_dir: Path) -> None:
++    (results_dir / f"{_safe_filename(result['vqp_id'])}.json").write_text(
++        json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
++    )
+diff --git a/verification_prototype/evidence/reporter.py b/verification_prototype/evidence/reporter.py
+index 6365e38..152da1e 100644
+--- a/verification_prototype/evidence/reporter.py
++++ b/verification_prototype/evidence/reporter.py
+@@ -87,13 +87,65 @@ def compute_vrm(results: list[dict]) -> dict:
+     }
+ 
+ 
+-def generate_report(results: list[dict], out_path: Path) -> str:
+-    scores = compute_vrm(results)
++PUBLIC_NOTE = (
++    "Public package note: this report is evidence of a Stage 1 self-check. It is not\n"
++    "external certification, and it does not prove the concept works on a real\n"
++    "codebase. Its value is narrower: it shows that the whitepaper was checked\n"
++    "against its requirements and source-claim map using structured review packages."
++)
++
++
++def _models(results: list[dict]) -> str:
++    seen = sorted({(r.get("model", "?"), r.get("model_version") or "?")
++                   for r in results if r["vqp_type"] != "orphan_detection"})
++    return "; ".join(f"`{m}` (provider reports version `{v}`)" for m, v in seen)
+ 
++
++def _second_model_lines(results: list[dict], second: list[dict]) -> list[str]:
++    """Set a second model's citation verdicts beside the first model's, package by package."""
++    first = {r["vqp_id"]: r for r in results if r["vqp_type"] == "citation_verification"}
++    pairs = [(first[r["vqp_id"]], r) for r in second
++             if r["vqp_type"] == "citation_verification" and r["vqp_id"] in first]
++    if not pairs:
++        return []
++    s2 = compute_vrm([b for _, b in pairs])
++    same_pkg = all(a["package_sha256"] == b["package_sha256"] for a, b in pairs)
++    differ = [(a, b) for a, b in pairs if a.get("verdict") != b.get("verdict")]
++    lines = [
++        "## Second Model on the Same Citation Packages",
++        "",
++        f"Second model: {_models([b for _, b in pairs])}. It answered the same {len(pairs)} Type A "
++        f"packages with the same prompt ({'package hashes identical' if same_pkg else 'PACKAGE HASHES DIFFER'}).",
++        "",
++        f"Citation accuracy by the same formula: {s2['citation_score']:.2f} "
++        f"({s2['citation_pass']}/{s2['citation_total']} pass). "
++        f"The models gave different verdicts on {len(differ)} of {len(pairs)} packages.",
++        "",
++    ]
++    if differ:
++        lines += ["| Claim | Source | First model | Second model |", "|---|---|---|---|"]
++        for a, b in differ:
++            lines.append(f"| {a.get('claim_id', '?')[:60]} | {a.get('source_id', '?')} | "
++                         f"{a.get('verdict')} ({a.get('confidence', 0):.2f}) | "
++                         f"{b.get('verdict')} ({b.get('confidence', 0):.2f}) |")
++        lines.append("")
++    return lines + ["---", ""]
++
++
++def generate_report(
++    results: list[dict],
++    out_path: Path,
++    second_results: list[dict] | None = None,
++    review_md: str = "",
++) -> str:
++    scores = compute_vrm(results)
+     lines = [
+         "# Whitepaper Verification Report",
++        "",
++        PUBLIC_NOTE,
++        "",
+         f"Generated: {date.today().isoformat()}",
+-        f"Verification agent: Gemini 3.1 Pro Preview (thinking mode)",
++        f"Verification agent: {_models(results)}",
+         "",
+         "---",
+         "",
+@@ -110,9 +162,16 @@ def generate_report(results: list[dict], out_path: Path) -> str:
+         f"{scores['missing']} missing / {scores['coverage_total']} total |",
+         f"| Orphan findings | — | {scores['orphan_findings']} structural anomalies |",
+         "",
++        "This is the prototype's VRM for a document: 0.5 × citation pass rate + 0.5 × requirement "
++        "coverage (a partial counts 0.5). It is not the whitepaper's VRM formula (the mean of C_v(i) "
++        "over requirements), which measures evidence completeness on a codebase.",
++        "",
+         "---",
+         "",
+     ]
++    if review_md:
++        lines += [review_md.strip(), "", "---", ""]
++    lines += _second_model_lines(results, second_results or [])
+ 
+     # ── Citation results ─────────────────────────────────────────────────────
+     citations = [r for r in results if r["vqp_type"] == "citation_verification"]
+@@ -121,8 +180,8 @@ def generate_report(results: list[dict], out_path: Path) -> str:
+         "",
+         f"Total citations evaluated: {len(citations)}",
+         "",
+-        "| VQP ID (short) | Claim | Source | Verdict | Conf | Misrep? |",
+-        "|---|---|---|---|---|---|",
++        "| VQP ID (short) | Claim | Source | Verdict | Conf | Misrep? | Package sha256 |",
++        "|---|---|---|---|---|---|---|",
+     ]
+     for r in sorted(citations, key=lambda x: x.get("verdict", ""), reverse=True):
+         vqp_short = r["vqp_id"].replace("A-CLAIM-", "").replace("SRC-", "")[:50]
+@@ -132,7 +191,8 @@ def generate_report(results: list[dict], out_path: Path) -> str:
+         conf = r.get("confidence", 0)
+         misrep = "YES" if r.get("misrepresentation_found") else "no"
+         lines.append(
+-            f"| {vqp_short} | {claim_id[:30]} | {src_id[:20]} | **{verdict}** | {conf:.2f} | {misrep} |"
++            f"| {vqp_short} | {claim_id[:30]} | {src_id[:20]} | **{verdict}** | {conf:.2f} | {misrep} "
++            f"| `{r.get('package_sha256', '')[:12]}` |"
+         )
+ 
+     lines += ["", "### Citation Details (issues only)", ""]
+@@ -245,14 +305,6 @@ def generate_report(results: list[dict], out_path: Path) -> str:
+             )
+         lines.append("")
+ 
+-    # Structural observations
+-    lines += [
+-        "### Structural observations from running VC on prose:",
+-        "",
+-        "*(To be filled in after reviewing results)*",
+-        "",
+-    ]
+-
+     report = "\n".join(lines)
+     out_path.parent.mkdir(parents=True, exist_ok=True)
+     out_path.write_text(report, encoding="utf-8")
+diff --git a/verification_prototype/graph/builder.py b/verification_prototype/graph/builder.py
+index 27829c3..940d6ae 100644
+--- a/verification_prototype/graph/builder.py
++++ b/verification_prototype/graph/builder.py
+@@ -13,11 +13,9 @@ Parse order:
+ from __future__ import annotations
+ 
+ import re
+-import sys
+ from pathlib import Path
+ 
+ REPO = Path(__file__).resolve().parents[2]
+-sys.path.insert(0, str(REPO / "whitepaper" / "gemini_tools"))
+ 
+ from schema import Edge, Graph, Node  # noqa: E402
+ 
+@@ -358,7 +356,7 @@ SOURCE_TO_MARKERS: dict[str, list[str]] = {
+     "faa-ac-20-115d": ["[FAA AC 20-115D", "FAA AC 20-115D"],
+     "nasa-jacklin-do178c-do278a": ["[NASA Jacklin", "NASA Jacklin"],
+     "nasa-std-8739-8b": ["[NASA-STD-8739.8B", "NASA-STD-8739.8B"],
+-    "llm-task-specific-accuracy": ["arXiv:2406.01574", "MMLU-Pro", "TIGER-AI-Lab", "HumanEval"],
++    "llm-task-specific-accuracy": ["arXiv:2406.01574", "MMLU-Pro", "Wang et al.", "HumanEval"],
+     "agent-decomposition-literature": ["arXiv:2201.11903", "Chain-of-Thought", "Wei et al"],
+     "llm-veriguard": ["arXiv:2510.05156", "VeriGuard"],
+     "requirements-engineering-nl-ambiguity": ["[Zave & Jackson", "Zave & Jackson", "[Davis", "Davis, 1993"],
+@@ -374,6 +372,18 @@ SOURCE_TO_MARKERS: dict[str, list[str]] = {
+     "mosier-automation-bias-nasa": ["Mosier", "Skitka", "automation bias", "canary quer", "evidence-first"],
+     "llm-overcorrection": ["arXiv:2603.00539", "overcorrection", "false rejection", "false positive"],
+     "cobleigh-assume-guarantee": ["Cobleigh", "assume-guarantee", "compositional verification"],
++    "skitka-1998-decision-aid": ["Skitka, 1998", "display prompt"],
++    "mosier-1998-teams-hfes": ["Mosier et al., 1998", "display prompt"],
++    "anthropic-model-card-oct2024": ["[Anthropic, 2024]", "SWE-bench Verified"],
++    "easa-npa-2025-07": ["EASA NPA 2025-07", "AI-based verification tools"],
++    "eurocae-wg114-ed324": ["ED-324", "WG-114"],
++    "ldra-object-code-verification": ["Object Code Verification", "6.4.4.2.b"],
++    "dccc-tool-vendor-pages": ["RapiCoupling", "VectorCAST/Coupling"],
++    "liu-ml-tool-qualification": ["[Liu et al., 2025]"],
++    "lucas-anthropic-formal-verification": ["[Lucas et al., 2026]"],
++    "kohli-alphaproof-code": ["[Kohli & Chaudhuri, 2026]"],
++    "lavaee-pdd-kit": ["[Lavaee & Philipose, 2026]"],
++    "cofer-miller-do333-case-studies": ["[Cofer & Miller, 2014]", "FM.A-3.10"],
+ }
+ 
+ # Additional: map individual matrix claim slugs to specific whitepaper section hints
+diff --git a/verification_prototype/run.py b/verification_prototype/run.py
+index 976976c..0855ca5 100644
+--- a/verification_prototype/run.py
++++ b/verification_prototype/run.py
+@@ -2,15 +2,19 @@
+ Main orchestrator for the whitepaper verification prototype.
+ 
+ Usage:
+-    python3 verification_prototype/run.py                   # full run
+-    python3 verification_prototype/run.py --build-only      # build graph + VQPs, no Gemini
+-    python3 verification_prototype/run.py --report-only     # re-generate report from existing results
+-    python3 verification_prototype/run.py --delay 3         # seconds between API calls
++    python3 verification_prototype/run.py                     # build, verify with the default model, report
++    python3 verification_prototype/run.py --build-only        # build graph + VQPs, no model calls
++    python3 verification_prototype/run.py --report-only       # regenerate the report from recorded results
++    python3 verification_prototype/run.py --model openai/gpt-6.1-sol --types A
++                                                              # a second model on the same packages
++    python3 verification_prototype/run.py --vqps data/may_vqps.json --model M --results data/control
++                                                              # re-ask packages from an earlier run
+ """
+ from __future__ import annotations
+ 
+ import argparse
+ import json
++import re
+ import sys
+ from pathlib import Path
+ 
+@@ -19,98 +23,79 @@ sys.path.insert(0, str(HERE / "graph"))
+ sys.path.insert(0, str(HERE / "agents"))
+ sys.path.insert(0, str(HERE / "evidence"))
+ 
+-from schema import Graph
+ from builder import build
+ from traverser import traverse, save_vqps
+-from gemini import run_all_vqps, QuotaExhaustedError
+-from reporter import generate_report, load_results
+-
++from verifier import DEFAULT_MODEL, QuotaExhaustedError, run_all_vqps
++from reporter import compute_vrm, generate_report, load_results
+ 
+ DATA = HERE / "data"
+-RESULTS_DIR = DATA / "results"
++RESULTS_ROOT = DATA / "results"
+ GRAPH_PATH = DATA / "graph.json"
+ VQPS_PATH = DATA / "vqps.json"
+ REPORT_PATH = DATA / "verification_report.md"
++REVIEW_PATH = DATA / "report_review.md"  # human-written sections the report carries verbatim
++TYPES = {"A": "citation_verification", "B": "requirement_coverage"}
++
++
++def model_slug(model: str) -> str:
++    return re.sub(r"[^a-z0-9.-]+", "-", model.removeprefix("models/").lower())
+ 
+ 
+-def cmd_build(args: argparse.Namespace) -> None:
++def cmd_build() -> None:
+     print("=== Phase 1: Build artifact graph ===")
+     graph = build()
+     graph.save(GRAPH_PATH)
+-    print(f"Graph saved → {GRAPH_PATH}")
+-
+     print("\n=== Phase 2: Traverse graph → VQPs ===")
+     vqps = traverse(graph)
+     save_vqps(vqps, VQPS_PATH)
+     counts: dict[str, int] = {}
+     for v in vqps:
+         counts[v.vqp_type] = counts.get(v.vqp_type, 0) + 1
+-    print(f"VQPs: {counts}")
+-    print(f"VQPs saved → {VQPS_PATH}")
+-
++    print(f"VQPs: {counts} → {VQPS_PATH}")
+ 
+-def cmd_run(args: argparse.Namespace) -> None:
+-    cmd_build(args)
+ 
+-    print("\n=== Phase 3: Run VQPs through Gemini ===")
+-    vqps_raw = json.loads(VQPS_PATH.read_text())
+-    quota_exhausted = False
+-    try:
+-        results = run_all_vqps(
+-            vqps_raw,
+-            RESULTS_DIR,
+-            delay_seconds=args.delay,
+-            skip_existing=not args.force,
+-        )
+-        print(f"\nResults saved → {RESULTS_DIR} ({len(results)} files)")
+-    except QuotaExhaustedError:
+-        quota_exhausted = True
+-        print(f"\n[Partial run] Quota exhausted. Generating report from cached results.")
+-
+-    print("\n=== Phase 4: Generate report ===")
+-    all_results = load_results(RESULTS_DIR)
+-    report = generate_report(all_results, REPORT_PATH)
+-    print(f"Report → {REPORT_PATH}")
+-    # Print VRM
+-    from reporter import compute_vrm
+-    scores = compute_vrm(all_results)
+-    print(f"\n{'='*40}")
+-    if quota_exhausted:
+-        print(f"  [PARTIAL — quota exhausted, re-run after reset]")
+-    print(f"  VRM = {scores['vrm']:.3f}")
+-    print(f"  Citation score: {scores['citation_score']:.2f} ({scores['citation_pass']}/{scores['citation_total']})")
+-    print(f"  Coverage score: {scores['coverage_score']:.2f} ({scores['covered']} covered, {scores['partial']} partial, {scores['missing']} missing)")
+-    print(f"  Orphan findings: {scores['orphan_findings']}")
+-    print(f"{'='*40}")
+-
+-
+-def cmd_report(args: argparse.Namespace) -> None:
+-    print("=== Generate report from existing results ===")
+-    all_results = load_results(RESULTS_DIR)
+-    if not all_results:
+-        print(f"No results found in {RESULTS_DIR}")
+-        sys.exit(1)
+-    report = generate_report(all_results, REPORT_PATH)
++def cmd_report(primary: str, secondary: str | None) -> None:
++    results = load_results(RESULTS_ROOT / model_slug(primary))
++    if not results:
++        sys.exit(f"No results for {primary} in {RESULTS_ROOT / model_slug(primary)}")
++    second = load_results(RESULTS_ROOT / model_slug(secondary)) if secondary else []
++    review = REVIEW_PATH.read_text(encoding="utf-8") if REVIEW_PATH.exists() else ""
++    generate_report(results, REPORT_PATH, second_results=second, review_md=review)
++    s = compute_vrm(results)
+     print(f"Report → {REPORT_PATH}")
+-    from reporter import compute_vrm
+-    scores = compute_vrm(all_results)
+-    print(f"VRM = {scores['vrm']:.3f}")
++    print(f"VRM = {s['vrm']:.3f}  citations {s['citation_pass']}/{s['citation_total']}  "
++          f"coverage {s['covered']} covered, {s['partial']} partial, {s['missing']} missing")
+ 
+ 
+ def main() -> None:
+-    parser = argparse.ArgumentParser(description="Whitepaper verification prototype")
+-    parser.add_argument("--build-only", action="store_true", help="Build graph + VQPs only")
+-    parser.add_argument("--report-only", action="store_true", help="Regenerate report from existing results")
+-    parser.add_argument("--delay", type=float, default=2.0, help="Seconds between API calls")
+-    parser.add_argument("--force", action="store_true", help="Re-run all VQPs even if results exist")
+-    args = parser.parse_args()
++    ap = argparse.ArgumentParser(description="Whitepaper verification prototype")
++    ap.add_argument("--build-only", action="store_true", help="Build graph + VQPs only")
++    ap.add_argument("--report-only", action="store_true", help="Regenerate the report from recorded results")
++    ap.add_argument("--model", default=DEFAULT_MODEL, help="Model that gives the verdicts")
++    ap.add_argument("--second-model", help="Model whose recorded verdicts the report sets beside the first")
++    ap.add_argument("--types", default="AB", help="VQP types to run: A (citations), B (coverage)")
++    ap.add_argument("--vqps", type=Path, help="Run these packages instead of building new ones")
++    ap.add_argument("--results", type=Path, help="Results folder (default data/results/<model>)")
++    ap.add_argument("--delay", type=float, default=2.0, help="Seconds between API calls")
++    ap.add_argument("--force", action="store_true", help="Re-ask VQPs that already have a result")
++    args = ap.parse_args()
+ 
+     if args.report_only:
+-        cmd_report(args)
+-    elif args.build_only:
+-        cmd_build(args)
+-    else:
+-        cmd_run(args)
++        return cmd_report(args.model, args.second_model)
++    if args.build_only:
++        return cmd_build()
++    if not args.vqps:
++        cmd_build()
++    vqps = json.loads((args.vqps or VQPS_PATH).read_text())
++    out = args.results or RESULTS_ROOT / model_slug(args.model)
++    print(f"\n=== Phase 3: Verify with {args.model} → {out} ===")
++    try:
++        run_all_vqps(vqps, out, model=args.model, types=tuple(TYPES[t] for t in args.types),
++                     delay_seconds=args.delay, skip_existing=not args.force)
++    except QuotaExhaustedError:
++        sys.exit("Quota exhausted; recorded results are kept. Re-run without --force later.")
++    if not args.vqps and args.results is None:
++        cmd_report(args.model, args.second_model)
+ 
+ 
+ if __name__ == "__main__":
