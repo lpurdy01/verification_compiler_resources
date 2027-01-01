@@ -24,6 +24,12 @@ Agent entry points:
 - Open questions: https://github.com/lpurdy01/verification_compiler_resources/blob/main/agent_resources/open_questions.md
 - Context manifest: https://github.com/lpurdy01/verification_compiler_resources/blob/main/agent_resources/context_manifest.md
 
+Skill for coding agents and chats:
+
+- Install page: https://github.com/lpurdy01/verification_compiler_resources/blob/main/skills/README.md
+- SKILL.md: https://github.com/lpurdy01/verification_compiler_resources/blob/main/skills/verify-requirements/SKILL.md
+- One file to paste into a chat: https://github.com/lpurdy01/verification_compiler_resources/blob/main/skills/verify-requirements-paste.md
+
 Evidence entry points:
 
 - Evidence bundle: https://github.com/lpurdy01/verification_compiler_resources/tree/main/evidence

@@ -17,6 +17,9 @@ their situation. Do not treat this repository as a finished implementation.
 Use the whitepaper when the user asks for the full argument. Use the evidence
 folder when the user asks "why believe this?" or "what work led to this?"
 
+If the user wants to try the process on a small project, rather than discuss it,
+use the skill in [skills/verify-requirements/SKILL.md](skills/verify-requirements/SKILL.md).
+
 ## Answering Stance
 
 - Be exploratory about implementation choices.

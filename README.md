@@ -13,6 +13,9 @@ Start with the whitepaper:
 
 For coding assistants, start with [FOR_AGENTS.md](FOR_AGENTS.md).
 
+To try the idea on your own project, add the [verify-requirements skill](skills/README.md) to your coding agent, or
+paste its one-file version into a chat.
+
 ## So What?
 
 AI made generating code, tests, docs, and reviews cheap. It did not make
@@ -32,6 +35,8 @@ inspect.
   self-verification prototype report.
 - [agent_resources/](agent_resources/): compact context for agents that should
   discuss, critique, or adapt the idea without copying a fixed schema.
+- [skills/](skills/): a short, working form of the idea for coding agents and chats,
+  with a script and a worked example.
 - [LINKS.md](LINKS.md): stable entry-point links for video descriptions,
   LinkedIn posts, and agent handoffs.
 
